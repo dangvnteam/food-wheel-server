@@ -10,6 +10,10 @@ const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
 const LEGACY_REDIS_KEY = 'foodwheel:state';
 const MIGRATED_ROOM_ID = (process.env.LEGACY_ROOM_ID || 'phong1').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32) || 'phong1';
+const PROTECTED_ROOM_IDS = new Set([MIGRATED_ROOM_ID]);
+const ROOM_TTL_DAYS = 14;
+const ROOM_TTL_SECONDS = ROOM_TTL_DAYS * 24 * 60 * 60;
+const ROOM_TTL_MS = ROOM_TTL_SECONDS * 1000;
 const MAX_HISTORY = 50;
 const MAX_CHAT = 200;
 const SPIN_COOLDOWN_MS = 7800;
@@ -58,11 +62,18 @@ function roomRedisKey(roomId) {
   return `foodwheel:room:${roomId}`;
 }
 
+function isProtectedRoom(roomId) {
+  return PROTECTED_ROOM_IDS.has(roomId);
+}
+
 function defaultState(roomId, roomName, roomAdminPassword) {
+  const now = Date.now();
   return {
     roomId,
     roomName: roomName || `Phòng ${roomId.toUpperCase()}`,
     roomAdminPassword: roomAdminPassword || null,
+    createdAt: now,
+    lastActiveAt: now,
     items: [],
     lastSpin: null,
     spinId: 0,
@@ -74,6 +85,7 @@ function defaultState(roomId, roomName, roomAdminPassword) {
 }
 
 function parseRoomState(roomId, parsed) {
+  const now = Date.now();
   return {
     roomId,
     roomName: typeof parsed.roomName === 'string' && parsed.roomName.trim()
@@ -82,6 +94,8 @@ function parseRoomState(roomId, parsed) {
     roomAdminPassword: typeof parsed.roomAdminPassword === 'string' && parsed.roomAdminPassword
       ? parsed.roomAdminPassword
       : null,
+    createdAt: typeof parsed.createdAt === 'number' ? parsed.createdAt : now,
+    lastActiveAt: typeof parsed.lastActiveAt === 'number' ? parsed.lastActiveAt : now,
     items: Array.isArray(parsed.items) ? parsed.items : [],
     lastSpin: parsed.lastSpin || null,
     spinId: typeof parsed.spinId === 'number' ? parsed.spinId : 0,
@@ -103,10 +117,40 @@ function withTimeout(promise, ms) {
 const rooms = new Map(); // roomId -> { state, lastSpinAt }
 const roomLoadPromises = new Map();
 
+function hasConnectedClients(roomId) {
+  for (const info of connectedClients.values()) {
+    if (info.roomId === roomId) return true;
+  }
+  return false;
+}
+
+function isRoomExpired(room) {
+  if (!room || isProtectedRoom(room.state.roomId)) return false;
+  const lastActive = room.state.lastActiveAt || room.state.createdAt || 0;
+  return (Date.now() - lastActive) > ROOM_TTL_MS;
+}
+
+function evictExpiredRoomLocal(roomId) {
+  rooms.delete(roomId);
+  for (const [token, record] of adminTokens.entries()) {
+    if (record.roomId === roomId) adminTokens.delete(token);
+  }
+}
+
 async function getExistingRoom(rawRoomId) {
   const roomId = sanitizeRoomId(rawRoomId);
   if (!roomId) return null;
-  if (rooms.has(roomId)) return rooms.get(roomId);
+  if (rooms.has(roomId)) {
+    const cached = rooms.get(roomId);
+    if (isRoomExpired(cached) && !hasConnectedClients(roomId)) {
+      evictExpiredRoomLocal(roomId);
+      if (redis) {
+        withTimeout(redis.del(roomRedisKey(roomId)), 4000).catch(() => {});
+      }
+      return null;
+    }
+    return cached;
+  }
   if (roomLoadPromises.has(roomId)) return roomLoadPromises.get(roomId);
 
   const loadPromise = (async () => {
@@ -127,6 +171,12 @@ async function getExistingRoom(rawRoomId) {
     if (!state) return null;
 
     const room = { state, lastSpinAt: 0 };
+    if (isRoomExpired(room)) {
+      if (redis) {
+        withTimeout(redis.del(roomRedisKey(roomId)), 4000).catch(() => {});
+      }
+      return null;
+    }
     for (const item of room.state.items) {
       if (item.ownerId) getOrAssignColor(room.state, item.ownerId);
     }
@@ -200,11 +250,28 @@ async function migrateLegacyDefaultRoom() {
 }
 
 async function saveRoom(room) {
+  room.state.lastActiveAt = Date.now();
   if (!redis) return;
+  const key = roomRedisKey(room.state.roomId);
+  const payload = JSON.stringify(room.state);
   try {
-    await withTimeout(redis.set(roomRedisKey(room.state.roomId), JSON.stringify(room.state)), 4000);
+    if (isProtectedRoom(room.state.roomId)) {
+      // Phòng được bảo vệ (#PHONG1): lưu vĩnh viễn, không đặt TTL
+      await withTimeout(redis.set(key, payload), 4000);
+    } else {
+      // Các phòng khác: tự động xoá sau 14 ngày không hoạt động
+      await withTimeout(redis.set(key, payload, { ex: ROOM_TTL_SECONDS }), 4000);
+    }
   } catch (e) {
     console.error(`Lỗi lưu phòng ${room.state.roomId} vào Redis:`, e.message);
+  }
+}
+
+function touchRoomActivity(room) {
+  if (!room) return;
+  room.state.lastActiveAt = Date.now();
+  if (redis && !isProtectedRoom(room.state.roomId)) {
+    withTimeout(redis.expire(roomRedisKey(room.state.roomId), ROOM_TTL_SECONDS), 4000).catch(() => {});
   }
 }
 
@@ -432,6 +499,7 @@ wss.on('connection', async (ws, req) => {
   ws.isAlive = true;
   ws.on('pong', () => { ws.isAlive = true; });
   connectedClients.set(ws, { roomId, ownerId: null, name: null });
+  touchRoomActivity(room);
 
   if (ws.readyState === WebSocket.OPEN) {
     ws.send(statePayload(room));
@@ -705,10 +773,26 @@ app.post('/api/chat', publicActionLimiter, async (req, res) => {
   res.status(201).json({ ok: true });
 });
 
+// Dọn dẹp định kỳ mỗi giờ các phòng quá 14 ngày không hoạt động (trừ #PHONG1)
+const roomCleanupTimer = setInterval(() => {
+  for (const [roomId, room] of rooms.entries()) {
+    if (isProtectedRoom(roomId) || hasConnectedClients(roomId)) continue;
+    if (isRoomExpired(room)) {
+      evictExpiredRoomLocal(roomId);
+      if (redis) {
+        withTimeout(redis.del(roomRedisKey(roomId)), 4000).catch(() => {});
+      }
+      console.log(`🧹 Đã tự động xoá phòng hết hạn #${roomId.toUpperCase()} (quá ${ROOM_TTL_DAYS} ngày không hoạt động).`);
+    }
+  }
+}, 60 * 60 * 1000);
+roomCleanupTimer.unref();
+
 (async () => {
   await migrateLegacyDefaultRoom();
   server.listen(PORT, () => {
     console.log(`Food Wheel server (Multi-Room WebSocket + ${redis ? 'Upstash Redis' : 'In-Memory'}) đang chạy tại http://localhost:${PORT}`);
+    console.log(`Tự động xoá phòng không hoạt động sau ${ROOM_TTL_DAYS} ngày (trừ phòng bảo vệ #${MIGRATED_ROOM_ID.toUpperCase()}).`);
     console.log(`Mật khẩu admin mặc định: ${ADMIN_PASSWORD === 'admin123' ? '"admin123" (MẶC ĐỊNH - hãy đổi qua biến môi trường ADMIN_PASSWORD!)' : '(đã đặt qua biến môi trường)'}`);
   });
 })();

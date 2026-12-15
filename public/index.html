@@ -2019,9 +2019,10 @@
   <!-- Result Modal -->
   <div class="overlay" id="resultOverlay">
     <div class="modal">
-      <div class="eyebrow2">🎉 Món được chọn hôm nay</div>
+      <div class="eyebrow2" id="resultEyebrow">🎉 Món được chọn hôm nay</div>
       <div class="dish" id="resultDish">—</div>
       <div class="winner-owner-pill" id="resultOwner" style="display:none;"></div>
+      <p class="desc" id="resultWish" style="display:none; margin-top:-10px; margin-bottom:16px;"></p>
       <div><button id="closeResult">Chốt đơn liền tay!</button></div>
     </div>
   </div>
@@ -2059,6 +2060,7 @@
         <button id="createRoomSubmit">➕ Tạo phòng mới</button>
         <button type="button" class="secondary" id="roomCancel">Đóng</button>
       </div>
+      <p class="desc" style="font-size:11.5px; opacity:0.78; margin:12px 0 0;">⏳ Phòng mới tự động lưu trong 14 ngày không hoạt động (trừ phòng #PHONG1).</p>
     </div>
   </div>
 
@@ -2101,11 +2103,49 @@
     '#0891B2','#C026D3','#4F46E5','#65A30D','#DB2777','#0D9488','#B45309','#7C3AED'
   ];
 
-  const SUGGESTED_DISHES = [
-    'Phở bò','Bún chả','Bún bò Huế','Cơm tấm','Bánh mì','Bún đậu',
-    'Hủ tiếu','Mì Quảng','Cơm gà','Bánh xèo','Gỏi cuốn','Lẩu thái',
-    'Pizza','Sushi','Gà rán','Mì cay','Trà sữa','Bún riêu'
-  ];
+  const SUGGESTED_DISHES_BY_THEME = {
+    default: [
+      'Phở bò','Bún chả','Bún bò Huế','Cơm tấm','Bánh mì','Bún đậu',
+      'Hủ tiếu','Mì Quảng','Cơm gà','Bánh xèo','Gỏi cuốn','Lẩu thái',
+      'Pizza','Sushi','Gà rán','Mì cay','Trà sữa','Bún riêu'
+    ],
+    'tet-2027': [
+      'Lẩu gà lá é','Bánh chưng chiên','Bò nhúng giấm','Nướng BBQ','Gỏi gà','Nem rán',
+      'Chả giò','Lẩu thái','Phở bò','Bún bò Huế','Bún chả','Cơm tấm',
+      'Gỏi cuốn','Bánh xèo','Lẩu riêu cua','Trà sữa','Hủ tiếu','Cơm gà'
+    ],
+    'noel-2026': [
+      'Gà nướng mật ong','Pizza','Bít tết','Mì Ý','Lẩu nấm','Nướng BBQ',
+      'Sushi','Gà rán','Lẩu thái','Socola nóng','Trà sữa','Bánh mì',
+      'Phở bò','Mì cay','Cơm gà','Bún bò Huế','Bánh xèo','Gỏi cuốn'
+    ]
+  };
+
+  const RESULT_COPY_BY_THEME = {
+    default: {
+      eyebrow: '🎉 Món được chọn hôm nay',
+      btn: 'Chốt đơn liền tay!',
+      wishes: []
+    },
+    'tet-2027': {
+      eyebrow: '🧨 Lộc Xuân Đinh Mùi đã chọn',
+      btn: 'Khai xuân chốt đơn!',
+      wishes: [
+        '🌸 Khai xuân no nê, vạn sự như ý!',
+        '🧧 Ăn ngon đón lộc, cả năm phát tài!',
+        '🌼 Chúc mừng năm mới Đinh Mùi an khang!'
+      ]
+    },
+    'noel-2026': {
+      eyebrow: '🎁 Tiệc Giáng Sinh đã chốt',
+      btn: 'Mở tiệc ngay thôi!',
+      wishes: [
+        '❄️ Giáng Sinh an lành bên bàn tiệc ngon!',
+        '🎄 Ấm áp đêm đông, thưởng thức trọn vị!',
+        '🔔 Merry Christmas — Chúc cả nhóm ngon miệng!'
+      ]
+    }
+  };
 
   const ORBIT_FOODS = ['🍜','🧋','🥪','🍙','🥟','🍲','🍗','🥘','🌮','🍝','🥗','🍢'];
   const COLOR_FOOD_ICONS = [
@@ -2286,8 +2326,11 @@
   const toastEl = document.getElementById('toast');
   const ctx = canvas.getContext('2d');
   const resultOverlay = document.getElementById('resultOverlay');
+  const resultEyebrow = document.getElementById('resultEyebrow');
   const resultDish = document.getElementById('resultDish');
   const resultOwner = document.getElementById('resultOwner');
+  const resultWish = document.getElementById('resultWish');
+  const closeResultBtn = document.getElementById('closeResult');
   const latestWinnerDish = document.getElementById('latestWinnerDish');
   const latestWinnerMeta = document.getElementById('latestWinnerMeta');
   const whoBadge = document.getElementById('whoBadge');
@@ -2657,6 +2700,7 @@
     renderRimBulbs();
     renderTetBlossoms();
     renderNoelSnow();
+    if(typeof renderSuggestions === 'function') renderSuggestions();
     if(themeOverlay.classList.contains('show')) renderThemeGrid();
     if(typeof syncBgmToTheme === 'function') syncBgmToTheme();
     if(!spinning) drawWheel(latestItems);
@@ -2681,32 +2725,203 @@
     return audioCtx;
   }
 
-  function playTick(){
+  // Tạo buffer tiếng ồn trắng tái sử dụng (nhẹ RAM) cho tiếng pháo hoa / lục lạc
+  let sharedNoiseBuf = null;
+  function getNoiseBuffer(ac){
+    if(sharedNoiseBuf && sharedNoiseBuf.sampleRate === ac.sampleRate) return sharedNoiseBuf;
+    const len = Math.floor(ac.sampleRate * 0.6);
+    const buf = ac.createBuffer(1, len, ac.sampleRate);
+    const data = buf.getChannelData(0);
+    for(let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    sharedNoiseBuf = buf;
+    return buf;
+  }
+
+  function playNoiseBurst(ac, t, dur, filterType, freq, q, vol){
+    const src = ac.createBufferSource();
+    src.buffer = getNoiseBuffer(ac);
+    const flt = ac.createBiquadFilter();
+    flt.type = filterType;
+    flt.frequency.setValueAtTime(freq, t);
+    if(q) flt.Q.setValueAtTime(q, t);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(flt); flt.connect(g); g.connect(ac.destination);
+    src.onended = () => { try{ src.disconnect(); flt.disconnect(); g.disconnect(); }catch(e){} };
+    src.start(t);
+    src.stop(t + dur + 0.02);
+  }
+
+  function playTick(progress){
     const ac = getAudioCtx();
     if(!ac) return;
+    const t = ac.currentTime;
+
+    if(currentTheme === 'tet-2027'){
+      // Giao diện Tết: Tiếng mõ/trống hội giòn vang + tiếng lách tách pháo nhẹ
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'triangle';
+      const baseF = 540 + (progress || 0) * 180;
+      osc.frequency.setValueAtTime(baseF, t);
+      osc.frequency.exponentialRampToValueAtTime(160, t + 0.042);
+      gain.gain.setValueAtTime(0.11, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.048);
+      osc.connect(gain); gain.connect(ac.destination);
+      osc.onended = () => { try{ osc.disconnect(); gain.disconnect(); }catch(e){} };
+      osc.start(t); osc.stop(t + 0.052);
+      // Điểm nhẹ tiếng tách pháo
+      playNoiseBurst(ac, t, 0.022, 'bandpass', 2600, 2.2, 0.045);
+      return;
+    }
+
+    if(currentTheme === 'noel-2026'){
+      // Giao diện Noel: Tiếng lục lạc tuần lộc & chuông pha lê tuyết lanh canh
+      const osc = ac.createOscillator();
+      const osc2 = ac.createOscillator();
+      const gain = ac.createGain();
+      const notes = [1318.5, 1567.98, 1760.0, 2093.0];
+      const f = notes[Math.floor(Math.random() * notes.length)];
+      osc.type = 'sine';
+      osc2.type = 'sine';
+      osc.frequency.setValueAtTime(f, t);
+      osc2.frequency.setValueAtTime(f * 2.01, t);
+      gain.gain.setValueAtTime(0.065, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+      osc.connect(gain); osc2.connect(gain); gain.connect(ac.destination);
+      osc.onended = () => { try{ osc.disconnect(); osc2.disconnect(); gain.disconnect(); }catch(e){} };
+      osc.start(t); osc2.start(t);
+      osc.stop(t + 0.095); osc2.stop(t + 0.095);
+      // Lắc nhẹ tiếng lục lạc kim loại
+      playNoiseBurst(ac, t, 0.035, 'highpass', 5200, 1.4, 0.032);
+      return;
+    }
+
+    // Giao diện Mặc định: Tiếng chốt vòng quay lễ hội giòn tan
     const osc = ac.createOscillator();
     const gain = ac.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(680, ac.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(240, ac.currentTime + 0.035);
-    gain.gain.setValueAtTime(0.08, ac.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.04);
+    osc.frequency.setValueAtTime(680, t);
+    osc.frequency.exponentialRampToValueAtTime(240, t + 0.035);
+    gain.gain.setValueAtTime(0.08, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
     osc.connect(gain); gain.connect(ac.destination);
-    osc.start(); osc.stop(ac.currentTime + 0.045);
+    osc.onended = () => { try{ osc.disconnect(); gain.disconnect(); }catch(e){} };
+    osc.start(t); osc.stop(t + 0.045);
   }
 
   function playWinChime(){
     const ac = getAudioCtx();
     if(!ac) return;
+    const now = ac.currentTime;
+
+    if(currentTheme === 'tet-2027'){
+      // Giao diện Tết: Pháo hoa bay vút -> Nổ bùng -> Tràng pháo lách tách + Đàn tranh chúc mừng!
+      // 1. Tiếng pháo hoa bay lên (whoosh whistle)
+      const wOsc = ac.createOscillator();
+      const wGain = ac.createGain();
+      wOsc.type = 'sine';
+      wOsc.frequency.setValueAtTime(520, now);
+      wOsc.frequency.exponentialRampToValueAtTime(1950, now + 0.24);
+      wGain.gain.setValueAtTime(0.001, now);
+      wGain.gain.linearRampToValueAtTime(0.06, now + 0.08);
+      wGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+      wOsc.connect(wGain); wGain.connect(ac.destination);
+      wOsc.onended = () => { try{ wOsc.disconnect(); wGain.disconnect(); }catch(e){} };
+      wOsc.start(now); wOsc.stop(now + 0.27);
+
+      // 2. Hai phát nổ pháo hoa trầm ấm (boom!)
+      [0.24, 0.56].forEach((offset, idx) => {
+        const bt = now + offset;
+        const bOsc = ac.createOscillator();
+        const bGain = ac.createGain();
+        bOsc.type = 'sine';
+        bOsc.frequency.setValueAtTime(idx === 0 ? 135 : 115, bt);
+        bOsc.frequency.exponentialRampToValueAtTime(34, bt + 0.34);
+        bGain.gain.setValueAtTime(idx === 0 ? 0.22 : 0.16, bt);
+        bGain.gain.exponentialRampToValueAtTime(0.0001, bt + 0.38);
+        bOsc.connect(bGain); bGain.connect(ac.destination);
+        bOsc.onended = () => { try{ bOsc.disconnect(); bGain.disconnect(); }catch(e){} };
+        bOsc.start(bt); bOsc.stop(bt + 0.4);
+        playNoiseBurst(ac, bt, 0.32, 'lowpass', 950, 0.8, idx === 0 ? 0.18 : 0.14);
+      });
+
+      // 3. Tiếng pháo hoa nổ lách tách giòn giã
+      for(let i = 0; i < 12; i++){
+        const ct = now + 0.30 + i * 0.075 + Math.random() * 0.03;
+        playNoiseBurst(ac, ct, 0.045, 'bandpass', 2400 + Math.random() * 2600, 2.5, 0.09);
+      }
+
+      // 4. Nốt ngũ cung Xuân rộn ràng (A5 - C6 - D6 - E6)
+      [880.0, 1046.5, 1174.66, 1318.51].forEach((freq, idx) => {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        const t = now + 0.28 + idx * 0.095;
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.11, t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+        osc.connect(gain); gain.connect(ac.destination);
+        osc.onended = () => { try{ osc.disconnect(); gain.disconnect(); }catch(e){} };
+        osc.start(t); osc.stop(t + 0.58);
+      });
+      return;
+    }
+
+    if(currentTheme === 'noel-2026'){
+      // Giao diện Noel: Chuông Giáng Sinh ngân vang + Lục lạc xe tuần lộc + Hộp nhạc kỳ diệu!
+      // 1. Tràng lục lạc xe tuần lộc rộn ràng
+      [0, 0.14, 0.28, 0.46, 0.64].forEach((offset, idx) => {
+        const st = now + offset;
+        playNoiseBurst(ac, st, 0.09, 'highpass', 5800, 1.8, 0.065);
+        [2637.02, 3135.96, 3520.0].forEach(f => {
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, st);
+          g.gain.setValueAtTime(0.035, st);
+          g.gain.exponentialRampToValueAtTime(0.0001, st + 0.22);
+          osc.connect(g); g.connect(ac.destination);
+          osc.onended = () => { try{ osc.disconnect(); g.disconnect(); }catch(e){} };
+          osc.start(st); osc.stop(st + 0.24);
+        });
+      });
+
+      // 2. Chuông Giáng Sinh ngân sâu (C5 + G5) & hợp âm hộp nhạc kỳ diệu
+      [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.51].forEach((freq, idx) => {
+        const osc = ac.createOscillator();
+        const osc2 = ac.createOscillator();
+        const gain = ac.createGain();
+        const t = now + idx * 0.085;
+        osc.type = 'sine';
+        osc2.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        osc2.frequency.setValueAtTime(freq * 2, t);
+        const g2 = ac.createGain();
+        g2.gain.value = 0.22;
+        gain.gain.setValueAtTime(0.10, t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.85);
+        osc.connect(gain); osc2.connect(g2); g2.connect(gain); gain.connect(ac.destination);
+        osc.onended = () => { try{ osc.disconnect(); osc2.disconnect(); g2.disconnect(); gain.disconnect(); }catch(e){} };
+        osc.start(t); osc2.start(t);
+        osc.stop(t + 0.88); osc2.stop(t + 0.88);
+      });
+      return;
+    }
+
+    // Giao diện Mặc định
     [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
       const osc = ac.createOscillator();
       const gain = ac.createGain();
-      const t = ac.currentTime + idx * 0.08;
+      const t = now + idx * 0.08;
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, t);
       gain.gain.setValueAtTime(0.09, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
       osc.connect(gain); gain.connect(ac.destination);
+      osc.onended = () => { try{ osc.disconnect(); gain.disconnect(); }catch(e){} };
       osc.start(t); osc.stop(t + 0.36);
     });
   }
@@ -3102,8 +3317,23 @@
     bgmStep = (bgmStep + 1) % totalSteps;
   }
 
+  let bgmResumeTimer = null;
+
+  function pauseBgmForSpin(){
+    clearTimeout(bgmResumeTimer);
+    stopBgm();
+  }
+
+  function resumeBgmAfterSpin(delayMs){
+    clearTimeout(bgmResumeTimer);
+    if(!soundEnabled || !bgmUnlocked) return;
+    bgmResumeTimer = setTimeout(()=>{
+      if(soundEnabled && !spinning && !document.hidden) startBgm();
+    }, delayMs || 1800);
+  }
+
   function startBgm(){
-    if(!soundEnabled || document.hidden) return;
+    if(!soundEnabled || document.hidden || spinning) return;
     const ac = getAudioCtx();
     if(!ac) return;
     bgmUnlocked = true;
@@ -3345,10 +3575,11 @@
   profileCancel.addEventListener('click', ()=> profileOverlay.classList.remove('show'));
   whoBadge.addEventListener('click', ()=> openProfileModal(true));
 
-  // ---- Gợi ý thêm nhanh ----
+  // ---- Gợi ý thêm nhanh (đổi theo giao diện) ----
   function renderSuggestions(){
     suggestList.innerHTML = '';
-    SUGGESTED_DISHES.forEach(name=>{
+    const dishes = SUGGESTED_DISHES_BY_THEME[currentTheme] || SUGGESTED_DISHES_BY_THEME.default;
+    dishes.forEach(name=>{
       const btn = document.createElement('button');
       btn.className = 'suggest-chip';
       btn.type = 'button';
@@ -3704,9 +3935,32 @@
       ctx.fillStyle = grad;
       ctx.fill();
 
-      ctx.lineWidth = (isTet || isNoel) ? 4 : 3.5;
-      ctx.strokeStyle = isNoel ? '#FACC15' : (isTet ? '#FDE047' : 'rgba(255, 244, 214, 0.95)');
-      ctx.stroke();
+      // Viền trang trí giữa các ô & vòng ngoài/trong theo từng giao diện
+      if(isTet){
+        // Viền kép hoàng kim: bóng nâu đồng + chỉ vàng kim sắc nét
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = 'rgba(124, 45, 18, 0.72)';
+        ctx.stroke();
+        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = '#FEF08A';
+        ctx.stroke();
+      } else if(isNoel){
+        // Viền kép Giáng Sinh: ánh băng trắng + chỉ vàng champagne
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.55)';
+        ctx.stroke();
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = '#FACC15';
+        ctx.stroke();
+      } else {
+        // Viền kem lễ hội + viền cam vàng nổi khối
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = 'rgba(146, 64, 14, 0.28)';
+        ctx.stroke();
+        ctx.lineWidth = 2.8;
+        ctx.strokeStyle = 'rgba(255, 248, 232, 0.96)';
+        ctx.stroke();
+      }
 
       // Tên món (căn giữa từng ô, chữ to rõ)
       ctx.save();
@@ -3715,16 +3969,65 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#FFFFFF';
-      ctx.shadowColor = isNoel ? 'rgba(4, 12, 28, 0.7)' : (isTet ? 'rgba(72, 4, 8, 0.65)' : 'rgba(78, 28, 6, 0.5)');
-      ctx.shadowBlur = 6;
-      const fontSize = n > 14 ? 22 : (n > 8 ? 28 : (n > 4 ? 34 : 38));
+      ctx.shadowColor = isNoel ? 'rgba(4, 12, 28, 0.72)' : (isTet ? 'rgba(72, 4, 8, 0.72)' : 'rgba(78, 28, 6, 0.52)');
+      ctx.shadowBlur = 5;
+      const scale = w / 760;
+      const fontSize = Math.round((n > 14 ? 22 : (n > 8 ? 28 : (n > 4 ? 34 : 38))) * scale);
       ctx.font = `800 ${fontSize}px 'Baloo 2', cursive, sans-serif`;
       let label = item.name;
       const maxChars = n > 14 ? 12 : (n > 8 ? 15 : 18);
       if(label.length > maxChars) label = label.slice(0, maxChars - 1) + '…';
-      ctx.fillText(label, r * 0.65, 0, r * 0.54);
+      ctx.fillText(label, r * 0.64, 0, r * 0.52);
       ctx.restore();
     });
+
+    // Vòng viền trang trí ngoài & trong + hạt chốt ở mỗi ranh giới ô theo từng giao diện
+    ctx.save();
+    // Vòng viền ngoài sát mép vòng quay
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - 3, 0, Math.PI * 2);
+    ctx.lineWidth = isTet ? 5 : (isNoel ? 5 : 4);
+    ctx.strokeStyle = isTet ? '#FDE047' : (isNoel ? '#FFF1A8' : '#FFF4D6');
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - 9, 0, Math.PI * 2);
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash(isNoel ? [6, 5] : (isTet ? [8, 4] : [4, 4]));
+    ctx.strokeStyle = isTet
+      ? 'rgba(254, 240, 138, 0.7)'
+      : (isNoel ? 'rgba(224, 242, 254, 0.78)' : 'rgba(255, 255, 255, 0.55)');
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Hạt đính trang trí tại từng ranh giới ô
+    for(let i = 0; i < n; i++){
+      const ang = startOffset + i * seg;
+      const px = cx + Math.cos(ang) * (r - 12);
+      const py = cy + Math.sin(ang) * (r - 12);
+      ctx.beginPath();
+      ctx.arc(px, py, isTet ? 5.2 : (isNoel ? 5.0 : 4.2), 0, Math.PI * 2);
+      if(isTet){
+        ctx.fillStyle = i % 2 === 0 ? '#FEF08A' : '#DC2626';
+        ctx.fill();
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = '#B45309';
+        ctx.stroke();
+      } else if(isNoel){
+        ctx.fillStyle = i % 2 === 0 ? '#E11D48' : '#FFF1A8';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#FFF8E7';
+        ctx.fill();
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = '#D97706';
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
 
   let addingItem = false;
@@ -3792,6 +4095,7 @@
     const startTime = performance.now();
 
     drawWheel(list);
+    pauseBgmForSpin();
     wheelStage.classList.add('is-spinning');
     document.body.classList.add('spinning-mode');
     setBulbMode('spin');
@@ -3807,11 +4111,15 @@
       canvas.style.transform = `rotate(${angle}deg)`;
 
       const pointerDeg = (((360 - (angle % 360)) % 360) + 360) % 360;
-      const sliceIdx = Math.floor(pointerDeg / seg);
+      const sliceIdx = Math.floor(pointerDeg / seg) % n;
       if(sliceIdx !== lastSliceIdx){
         lastSliceIdx = sliceIdx;
+        if(list[sliceIdx] && list[sliceIdx].name){
+          const icon = currentTheme === 'tet-2027' ? '🧧' : (currentTheme === 'noel-2026' ? '🎄' : '🎯');
+          statusLine.textContent = `${icon} ${list[sliceIdx].name}`;
+        }
         if(t < 0.985){
-          playTick();
+          playTick(t);
           flickPointer();
         }
       }
@@ -3826,6 +4134,7 @@
         playLandingEffect();
         playWinChime();
         onDone();
+        resumeBgmAfterSpin(2200);
       }
     }
 
@@ -4125,6 +4434,15 @@
         spinning = false;
         render(true);
         renderHistory(latestHistory);
+        const rc = RESULT_COPY_BY_THEME[currentTheme] || RESULT_COPY_BY_THEME.default;
+        resultEyebrow.textContent = rc.eyebrow;
+        closeResultBtn.textContent = rc.btn;
+        if(rc.wishes && rc.wishes.length > 0){
+          resultWish.textContent = rc.wishes[Math.floor(Math.random() * rc.wishes.length)];
+          resultWish.style.display = 'block';
+        } else {
+          resultWish.style.display = 'none';
+        }
         resultDish.textContent = spinInfo.winnerName;
         if(spinInfo.winnerOwnerName){
           resultOwner.textContent = 'Đề xuất bởi ' + spinInfo.winnerOwnerName;
