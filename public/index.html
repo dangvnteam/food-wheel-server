@@ -40,7 +40,7 @@
       radial-gradient(circle at 50% 44%, var(--peach-1) 0%, var(--peach-2) 48%, var(--peach-3) 100%);
     font-family:var(--font-body);
     color:var(--ink);
-    padding:16px 16px 48px;
+    padding:12px 14px 28px;
     -webkit-font-smoothing:antialiased;
     position:relative;
     overflow-x:hidden;
@@ -114,6 +114,91 @@
     72%{ transform:scale(1.3) rotate(6deg); }
   }
 
+  /* ---- Hoa đào & hoa mai rơi (chỉ hiện ở giao diện Tết 2027) ---- */
+  .tet-petals-layer{
+    display:none;
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:12;
+    overflow:hidden;
+  }
+  body[data-theme="tet-2027"] .tet-petals-layer{ display:block; }
+  .tet-blossom{
+    position:absolute;
+    top:-36px;
+    left:var(--x, 50%);
+    width:var(--sz, 22px);
+    height:var(--sz, 22px);
+    opacity:var(--op, 0.9);
+    animation:tetPetalFall var(--fall-dur, 12s) linear infinite;
+    animation-delay:var(--fall-delay, 0s);
+    will-change:transform;
+  }
+  .tet-blossom-inner{
+    width:100%;
+    height:100%;
+    animation:tetPetalSway var(--sway-dur, 4.2s) ease-in-out infinite alternate;
+    animation-delay:var(--sway-delay, 0s);
+    will-change:transform;
+  }
+  .tet-blossom-inner svg{
+    width:100%;
+    height:100%;
+    display:block;
+    filter:drop-shadow(0 2px 4px rgba(80, 6, 8, 0.32));
+  }
+  @keyframes tetPetalFall{
+    0%{ transform:translate3d(0, -40px, 0); }
+    100%{ transform:translate3d(var(--drift, 40px), calc(100vh + 60px), 0); }
+  }
+  @keyframes tetPetalSway{
+    0%{ transform:translateX(calc(var(--sway, 26px) * -1)) rotate(var(--r0, -24deg)) rotateY(0deg); }
+    50%{ transform:translateX(0px) rotate(var(--r1, 18deg)) rotateY(45deg); }
+    100%{ transform:translateX(var(--sway, 26px)) rotate(var(--r2, 42deg)) rotateY(0deg); }
+  }
+  /* ---- Bông tuyết rơi (chỉ hiện ở giao diện Noel 2026) ---- */
+  .noel-snow-layer{
+    display:none;
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:12;
+    overflow:hidden;
+  }
+  body[data-theme="noel-2026"] .noel-snow-layer{ display:block; }
+  .noel-flake{
+    position:absolute;
+    top:-32px;
+    left:var(--x, 50%);
+    width:var(--sz, 16px);
+    height:var(--sz, 16px);
+    opacity:var(--op, 0.85);
+    animation:tetPetalFall var(--fall-dur, 13s) linear infinite;
+    animation-delay:var(--fall-delay, 0s);
+    will-change:transform;
+  }
+  .noel-flake-inner{
+    width:100%;
+    height:100%;
+    animation:noelSnowSway var(--sway-dur, 4.6s) ease-in-out infinite alternate;
+    animation-delay:var(--sway-delay, 0s);
+    will-change:transform;
+  }
+  .noel-flake-inner svg{
+    width:100%;
+    height:100%;
+    display:block;
+    filter:drop-shadow(0 0 6px rgba(224, 242, 254, 0.85));
+  }
+  @keyframes noelSnowSway{
+    0%{ transform:translateX(calc(var(--sway, 22px) * -1)) rotate(0deg); }
+    100%{ transform:translateX(var(--sway, 22px)) rotate(180deg); }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .tet-petals-layer, .noel-snow-layer{ display:none !important; }
+  }
+
   .page{
     max-width:1280px;
     margin:0 auto;
@@ -124,25 +209,26 @@
   /* ---- Top Navigation Bar ---- */
   .topbar{
     display:grid;
-    grid-template-columns:1fr auto 1fr;
-    align-items:start;
-    gap:12px;
-    margin-bottom:14px;
+    grid-template-columns:minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items:center;
+    gap:10px;
+    margin-bottom:8px;
   }
-  @media (max-width:960px){
+  @media (max-width:1020px){
     .topbar{
       grid-template-columns:1fr;
       justify-items:center;
-      gap:10px;
+      gap:8px;
     }
   }
   .topbar-left{
     display:flex;
     flex-direction:column;
     align-items:flex-start;
-    gap:8px;
+    gap:6px;
+    min-width:0;
   }
-  @media (max-width:960px){
+  @media (max-width:1020px){
     .topbar-left{ align-items:center; }
   }
   .brand-row{
@@ -159,29 +245,45 @@
   .nav-bar-pill{
     display:inline-flex;
     align-items:center;
-    gap:4px;
+    gap:3px;
     padding:4px;
-    border-radius:999px;
+    border-radius:20px;
     background:rgba(255, 248, 238, 0.62);
     border:1.5px solid rgba(255, 255, 255, 0.72);
     backdrop-filter:blur(10px);
     box-shadow:var(--pill-shadow);
-    flex-wrap:wrap;
+    flex-wrap:nowrap;
+    max-width:100%;
+  }
+  @media (max-width:640px){
+    .nav-bar-pill{ flex-wrap:wrap; justify-content:center; }
   }
   .nav-btn{
     border:none;
     background:transparent;
     color:var(--ink);
     font-family:var(--font-display);
-    font-size:12px;
+    font-size:11.5px;
     font-weight:700;
-    padding:6px 12px;
+    padding:5px 9px;
     border-radius:999px;
     cursor:pointer;
     display:inline-flex;
     align-items:center;
-    gap:5px;
+    gap:4px;
+    white-space:nowrap;
+    flex-shrink:0;
     transition:all .14s ease;
+  }
+  .nav-btn.primary{
+    flex-shrink:1;
+    min-width:0;
+    max-width:185px;
+  }
+  .nav-btn.primary #roomNameText{
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
   }
   .nav-btn:hover{ background:rgba(255,255,255,0.75); }
   .nav-btn.primary{
@@ -191,11 +293,12 @@
   }
   .room-code{
     font-family:ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size:10.5px;
+    font-size:10px;
     background:var(--ink);
     color:#FFF8EE;
-    padding:1px 6px;
+    padding:1px 5px;
     border-radius:999px;
+    flex-shrink:0;
   }
 
   /* Center Hero Title */
@@ -235,7 +338,7 @@
     align-items:flex-end;
     gap:8px;
   }
-  @media (max-width:960px){
+  @media (max-width:1020px){
     .topbar-right{ align-items:center; }
   }
   .topbar-row{
@@ -324,15 +427,15 @@
     display:grid;
     grid-template-areas:"center" "left" "right";
     grid-template-columns:1fr;
-    gap:22px;
+    gap:20px;
     align-items:start;
-    margin-top:16px;
+    margin-top:10px;
   }
   @media (min-width:1060px){
     .layout{
       grid-template-areas:"left center right";
-      grid-template-columns:285px minmax(0, 1fr) 295px;
-      gap:24px;
+      grid-template-columns:minmax(250px, 280px) minmax(0, 1fr) minmax(260px, 290px);
+      gap:18px;
       align-items:center;
     }
   }
@@ -572,9 +675,9 @@
   }
   .wheel-stage{
     position:relative;
-    width:min(92vw, 550px);
-    height:min(92vw, 550px);
-    margin:0 0 10px;
+    width:min(90vw, 520px, 62vh);
+    height:min(90vw, 520px, 62vh);
+    margin:0 0 8px;
   }
   .wheel-stage.landed{ animation:wheelBounce .55s ease; }
   @keyframes wheelBounce{
@@ -678,8 +781,21 @@
       0 0 10px 4px rgba(255, 252, 215, 0.96),
       0 0 22px 8px rgba(255, 204, 51, 0.85);
   }
+  .rim-bulbs.custom-pos{
+    left:0;
+    top:0;
+    width:100%;
+    height:100%;
+  }
+  .rim-bulbs.custom-pos .rim-bulb{
+    width:16px;
+    height:16px;
+    margin:0;
+    transform:translate(-50%, -50%);
+  }
   @media (max-width:520px){
     .rim-bulb{ width:10px; height:10px; margin:-5px 0 0 -5px; }
+    .rim-bulbs.custom-pos .rim-bulb{ width:12px; height:12px; margin:0; }
   }
 
   /* 3D Golden Center Hub ("QUAY NGAY!" asset button) */
@@ -687,12 +803,14 @@
     position:absolute;
     left:50%;
     top:49.5%;
+    width:24.8%;
+    height:24.8%;
     transform:translate(-50%,-50%);
     z-index:7;
   }
   .hub-btn{
-    width:136px;
-    height:136px;
+    width:100%;
+    height:100%;
     border:none;
     background:none;
     padding:0;
@@ -733,9 +851,6 @@
   }
   .hub-btn.non-admin{
     opacity:1;
-  }
-  @media (max-width:520px){
-    .hub-btn{ width:108px; height:108px; }
   }
 
   .wheel-footer{
@@ -1105,25 +1220,707 @@
     pointer-events:none;
     z-index:60;
   }
+
+  /* ---- Theme Switcher Modal ---- */
+  .theme-modal{ max-width:600px; }
+  .theme-grid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:11px;
+    margin:10px 0 18px;
+  }
+  @media (max-width:600px){
+    .theme-grid{ grid-template-columns:1fr; }
+  }
+  .modal button.theme-card{
+    background:#FFFBF4;
+    border:2.5px solid #EED4B5;
+    border-radius:16px;
+    padding:10px;
+    text-align:left;
+    color:var(--ink);
+    box-shadow:0 4px 12px rgba(78,39,18,0.12);
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    cursor:pointer;
+    position:relative;
+    transition:transform .14s ease, border-color .14s ease, box-shadow .14s ease;
+  }
+  .modal button.theme-card:hover{
+    transform:translateY(-2px);
+    filter:none;
+    border-color:#F5A623;
+  }
+  .modal button.theme-card:active{
+    transform:translateY(0);
+    box-shadow:0 2px 8px rgba(78,39,18,0.12);
+  }
+  .modal button.theme-card.active{
+    border-color:#E4572E;
+    box-shadow:0 0 0 3px rgba(228,87,46,0.22), 0 8px 18px rgba(78,39,18,0.18);
+  }
+  .theme-preview{
+    width:100%;
+    height:92px;
+    border-radius:11px;
+    overflow:hidden;
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .theme-preview.preview-default{
+    background:radial-gradient(circle at 50% 45%, #FFD6B0 0%, #FAA47D 52%, #EB8466 100%);
+  }
+  .theme-preview.preview-tet{
+    background:url('/assets/tet-2027/bg-red-fireworks.webp') center/cover no-repeat, radial-gradient(circle, #D62828, #9E1318);
+  }
+  .theme-preview.preview-noel{
+    background:url('/assets/noel-2026/bg-noel-night.webp') center/cover no-repeat, linear-gradient(180deg, #07142B, #102B52);
+  }
+  .theme-preview img{
+    height:76px;
+    width:auto;
+    object-fit:contain;
+    filter:drop-shadow(0 4px 8px rgba(0,0,0,0.35));
+  }
+  .theme-card-title{
+    font-family:var(--font-display);
+    font-weight:800;
+    font-size:14px;
+    line-height:1.2;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:6px;
+  }
+  .theme-card-desc{
+    font-family:var(--font-body);
+    font-weight:600;
+    font-size:11.5px;
+    line-height:1.35;
+    opacity:.78;
+  }
+  .theme-check{
+    font-size:10.5px;
+    font-weight:800;
+    padding:2px 8px;
+    border-radius:999px;
+    background:#22C55E;
+    color:#fff;
+    display:none;
+    white-space:nowrap;
+    flex-shrink:0;
+  }
+  .theme-card.active .theme-check{ display:inline-block; }
+
+  /* ---- Tet 2027 Decorative Layers (chỉ hiện khi chọn giao diện Tết 2027) ---- */
+  .tet-decor{
+    display:none;
+    position:fixed;
+    top:0;
+    pointer-events:none;
+    z-index:1;
+    width:clamp(130px, 18vw, 270px);
+    height:auto;
+    filter:drop-shadow(0 10px 22px rgba(74, 6, 8, 0.45));
+  }
+  .tet-decor-left{ left:-10px; }
+  .tet-decor-right{ right:-10px; }
+  .tet-brand-logo{ display:none; height:44px; width:auto; object-fit:contain; filter:drop-shadow(0 4px 10px rgba(80, 6, 8, 0.5)); }
+  .tet-hero-img{ display:none; width:min(74vw, 330px); height:auto; object-fit:contain; margin:-16px auto -10px; filter:drop-shadow(0 8px 18px rgba(80, 6, 8, 0.48)); }
+
+  /* ---- Noel 2026 Decorative Layers ---- */
+  .noel-top-decor{
+    display:none;
+    position:fixed;
+    top:0;
+    left:50%;
+    transform:translateX(-50%);
+    width:min(100vw, 1520px);
+    height:auto;
+    pointer-events:none;
+    z-index:1;
+    filter:drop-shadow(0 8px 18px rgba(4, 12, 28, 0.55));
+  }
+  .noel-brand-logo{ display:none; height:52px; width:auto; object-fit:contain; margin-bottom:-16px; filter:drop-shadow(0 4px 12px rgba(4, 12, 28, 0.65)); }
+  .noel-hero-img{ display:none; width:min(74vw, 330px); height:auto; object-fit:contain; margin:-14px auto -10px; filter:drop-shadow(0 8px 20px rgba(4, 12, 28, 0.6)); }
+
+  /* Tối ưu chiều cao cho màn hình laptop 13 inch */
+  @media (max-height:820px) and (min-width:1060px){
+    .carnival-card{ padding:22px 14px 14px; }
+    .tags{ max-height:96px; }
+    .suggest-grid{ max-height:104px; }
+    .member-list{ max-height:94px; }
+    #historyList{ max-height:96px; }
+    .chat-messages{ height:132px; }
+    .tet-hero-img{ width:min(70vw, 290px); margin:-14px auto -8px; }
+    .noel-hero-img{ width:min(70vw, 290px); margin:-12px auto -8px; }
+  }
+
+  /* =========================================================
+   * THEME: XUÂN ĐINH MÙI 2027 (Tết 2027)
+   * ========================================================= */
+  body[data-theme="tet-2027"]{
+    --ink:#FFFBEB;
+    --ink-soft:#FDE68A;
+    --chili:#F59E0B;
+    --card-shadow:0 20px 44px rgba(72, 4, 8, 0.52), 0 4px 14px rgba(72, 4, 8, 0.32);
+    --pill-shadow:0 4px 14px rgba(72, 4, 8, 0.35);
+    background:
+      linear-gradient(180deg, rgba(158, 19, 24, 0.42) 0%, rgba(120, 10, 14, 0.55) 100%),
+      url('/assets/tet-2027/bg-red-fireworks.webp') center/cover no-repeat fixed,
+      radial-gradient(circle at 50% 42%, #D62828 0%, #9E1318 100%);
+    color:#FFFBEB;
+  }
+  body[data-theme="tet-2027"] .tet-decor{ display:block; }
+  body[data-theme="tet-2027"] .sparkle-layer{ display:none; }
+  @media (max-width:720px){
+    body[data-theme="tet-2027"] .tet-decor{ width:125px; opacity:0.85; }
+  }
+  body[data-theme="tet-2027"] .bg-sunburst{
+    background:repeating-conic-gradient(
+      from 0deg,
+      rgba(253, 224, 71, 0.09) 0deg 10deg,
+      transparent 10deg 20deg
+    );
+  }
+  body[data-theme="tet-2027"] .brand-text-default{ display:none; }
+  body[data-theme="tet-2027"] .tet-brand-logo{ display:block; }
+  body[data-theme="tet-2027"] .hero-title,
+  body[data-theme="tet-2027"] .hero-sub{ display:none; }
+  body[data-theme="tet-2027"] .tet-hero-img{ display:block; }
+
+  body[data-theme="tet-2027"] .nav-bar-pill{
+    background:rgba(128, 14, 16, 0.78);
+    border:1.5px solid rgba(250, 204, 21, 0.65);
+  }
+  body[data-theme="tet-2027"] .nav-btn{
+    color:#FFFBEB;
+  }
+  body[data-theme="tet-2027"] .nav-btn:hover{
+    background:rgba(250, 204, 21, 0.2);
+  }
+  body[data-theme="tet-2027"] .nav-btn.primary{
+    background:linear-gradient(180deg, #FDE047 0%, #F59E0B 100%);
+    color:#7F1D1D;
+    box-shadow:0 2px 8px rgba(72, 4, 8, 0.35);
+  }
+  body[data-theme="tet-2027"] .room-code{
+    background:#7F1D1D;
+    color:#FEF08A;
+  }
+
+  body[data-theme="tet-2027"] .soft-pill{
+    background:rgba(128, 14, 16, 0.82);
+    border:1.5px solid rgba(250, 204, 21, 0.65);
+    color:#FFFBEB;
+  }
+  body[data-theme="tet-2027"] button.soft-pill:hover{
+    background:rgba(165, 22, 22, 0.94);
+  }
+  body[data-theme="tet-2027"] .who-badge{
+    background:color-mix(in srgb, var(--my-color) 28%, rgba(128, 14, 16, 0.88));
+    border-color:#FACC15;
+  }
+  body[data-theme="tet-2027"] .gold-pill{
+    background:linear-gradient(180deg, #FDE047 0%, #F59E0B 62%, #EA580C 100%);
+    color:#7F1D1D;
+    box-shadow:0 3px 0 #9A3412, 0 6px 16px rgba(72, 4, 8, 0.42);
+  }
+  body[data-theme="tet-2027"] .gold-pill.active{
+    background:linear-gradient(180deg, #6EE7B7 0%, #10B981 100%);
+    color:#064E3B;
+    box-shadow:0 3px 0 #047857, 0 6px 14px rgba(4, 120, 87, 0.35);
+  }
+
+  /* Tet 2027 Side Cards */
+  body[data-theme="tet-2027"] .carnival-card{
+    background:linear-gradient(180deg, rgba(176, 22, 24, 0.91) 0%, rgba(120, 12, 16, 0.95) 100%);
+    border:3px solid #FACC15;
+    box-shadow:var(--card-shadow), inset 0 1px 0 rgba(254, 240, 138, 0.45);
+    backdrop-filter:blur(6px);
+  }
+  body[data-theme="tet-2027"] .card-tab{
+    background:linear-gradient(180deg, #FDE047 0%, #F59E0B 100%);
+    color:#7F1D1D;
+    border:2.5px solid #FEF08A;
+    box-shadow:0 4px 0 #B45309, 0 8px 18px rgba(72, 4, 8, 0.45);
+    text-shadow:none;
+  }
+  body[data-theme="tet-2027"] .section-label{ color:#FEF08A; }
+  body[data-theme="tet-2027"] .count-chip{
+    background:rgba(250, 204, 21, 0.22);
+    border:1px solid rgba(250, 204, 21, 0.45);
+    color:#FDE047;
+  }
+  body[data-theme="tet-2027"] .divider-soft{
+    background:linear-gradient(90deg, transparent, rgba(250, 204, 21, 0.45), transparent);
+  }
+  body[data-theme="tet-2027"] .scroll-cream::-webkit-scrollbar-thumb{
+    background:rgba(250, 204, 21, 0.35);
+  }
+
+  body[data-theme="tet-2027"] .add-row input,
+  body[data-theme="tet-2027"] .chat-row input{
+    background:rgba(92, 10, 14, 0.75);
+    border-color:rgba(250, 204, 21, 0.48);
+    color:#FFFBEB;
+  }
+  body[data-theme="tet-2027"] .add-row input::placeholder,
+  body[data-theme="tet-2027"] .chat-row input::placeholder{
+    color:rgba(255, 251, 235, 0.56);
+  }
+  body[data-theme="tet-2027"] .add-row button{
+    box-shadow:0 3px 0 rgba(0, 0, 0, 0.38);
+  }
+  body[data-theme="tet-2027"] .add-row button:disabled{
+    background:rgba(255, 255, 255, 0.2);
+    color:rgba(255, 251, 235, 0.55);
+  }
+
+  body[data-theme="tet-2027"] .tag{
+    background:color-mix(in srgb, var(--tag-color, #F59E0B) 24%, rgba(92, 10, 14, 0.82));
+    border-color:color-mix(in srgb, var(--tag-color, #F59E0B) 62%, #FACC15);
+    color:#FFFBEB;
+  }
+  body[data-theme="tet-2027"] .tag .owner{
+    color:#FDE68A;
+    opacity:0.9;
+  }
+  body[data-theme="tet-2027"] .tag button{
+    color:rgba(255, 251, 235, 0.65);
+  }
+  body[data-theme="tet-2027"] .tag button:hover{
+    color:#FDE047;
+    background:rgba(250, 204, 21, 0.16);
+  }
+  body[data-theme="tet-2027"] .error-note{ color:#FDE047; }
+
+  body[data-theme="tet-2027"] .suggest-chip{
+    background:rgba(105, 12, 16, 0.78);
+    border-color:rgba(250, 204, 21, 0.45);
+    color:#FFFBEB;
+    box-shadow:0 2px 0 rgba(68, 4, 8, 0.6);
+  }
+  body[data-theme="tet-2027"] .suggest-chip:hover{
+    background:rgba(250, 204, 21, 0.22);
+    border-color:#FDE047;
+  }
+
+  body[data-theme="tet-2027"] .member-item{
+    background:color-mix(in srgb, var(--member-color, #F59E0B) 22%, rgba(92, 10, 14, 0.78));
+    border-color:rgba(250, 204, 21, 0.35);
+    color:#FFFBEB;
+  }
+  body[data-theme="tet-2027"] .member-name{ color:#FFFBEB; }
+
+  /* Tet 2027 Wheel Alignment & Styling */
+  body[data-theme="tet-2027"] .wheel-aura{
+    background:radial-gradient(circle, rgba(253, 224, 71, 0.62) 0%, rgba(245, 158, 11, 0.28) 55%, transparent 74%);
+  }
+  body[data-theme="tet-2027"] .wheel-canvas-slot{
+    left:50%;
+    top:53.3%;
+    width:75.5%;
+    height:75.5%;
+    box-shadow:inset 0 0 18px rgba(72, 4, 8, 0.5);
+  }
+  body[data-theme="tet-2027"] .wheel-frame-img{
+    filter:drop-shadow(0 18px 32px rgba(72, 4, 8, 0.55));
+  }
+  body[data-theme="tet-2027"] .hub-wrap{
+    left:50%;
+    top:52.4%;
+    width:26%;
+    height:26%;
+  }
+
+  body[data-theme="tet-2027"] .status-pill{
+    background:rgba(128, 14, 16, 0.85);
+    border:1.5px solid rgba(250, 204, 21, 0.65);
+    color:#FFFBEB;
+  }
+  body[data-theme="tet-2027"] .locked-note{
+    background:rgba(92, 10, 14, 0.78);
+    border:1px solid rgba(250, 204, 21, 0.45);
+    color:#FEF08A;
+  }
+  body[data-theme="tet-2027"] .reset-btn{
+    background:rgba(128, 14, 16, 0.88);
+    border-color:#FACC15;
+    color:#FDE047;
+  }
+  body[data-theme="tet-2027"] .reset-btn:hover{
+    background:rgba(185, 28, 28, 0.95);
+  }
+
+  /* Tet 2027 Right Panel */
+  body[data-theme="tet-2027"] .winner-spotlight{
+    background:linear-gradient(135deg, #FEF08A 0%, #F59E0B 100%);
+    border:2px solid #FFFBEB;
+    box-shadow:0 6px 18px rgba(72, 4, 8, 0.35), inset 0 2px 6px rgba(255,255,255,0.65);
+  }
+  body[data-theme="tet-2027"] .winner-kicker{ color:#9A3412; }
+  body[data-theme="tet-2027"] .winner-title{ color:#7F1D1D; }
+  body[data-theme="tet-2027"] .history-item{
+    border-bottom-color:rgba(250, 204, 21, 0.28);
+  }
+  body[data-theme="tet-2027"] .history-item .dish{ color:#FFFBEB; }
+  body[data-theme="tet-2027"] .history-item .meta{ color:rgba(254, 240, 138, 0.8); }
+  body[data-theme="tet-2027"] .chat-msg{
+    background:rgba(92, 10, 14, 0.72);
+    border-color:rgba(250, 204, 21, 0.28);
+  }
+  body[data-theme="tet-2027"] .chat-msg.mine{
+    background:rgba(185, 28, 28, 0.72);
+    border-color:rgba(250, 204, 21, 0.62);
+  }
+  body[data-theme="tet-2027"] .chat-text{ color:#FFFBEB; }
+  body[data-theme="tet-2027"] .chat-time{ color:rgba(254, 240, 138, 0.7); }
+  body[data-theme="tet-2027"] .chat-row button{
+    background:linear-gradient(180deg, #FDE047 0%, #F59E0B 100%);
+    color:#7F1D1D;
+    box-shadow:0 3px 0 #B45309;
+  }
+
+  /* Tet 2027 Modals & Toast */
+  body[data-theme="tet-2027"] .overlay{
+    background:rgba(56, 4, 8, 0.72);
+  }
+  body[data-theme="tet-2027"] .modal{
+    background:linear-gradient(180deg, #A51616 0%, #780A10 100%);
+    border:3px solid #FACC15;
+    color:#FFFBEB;
+    box-shadow:0 24px 60px rgba(45, 2, 5, 0.7);
+  }
+  body[data-theme="tet-2027"] .modal .eyebrow2{ color:#FDE047; }
+  body[data-theme="tet-2027"] .modal .dish{ color:#FFFBEB; text-shadow:0 2px 8px rgba(72,4,8,0.5); }
+  body[data-theme="tet-2027"] .modal p.desc{ color:rgba(255, 251, 235, 0.85); }
+  body[data-theme="tet-2027"] .modal input{
+    background:rgba(76, 8, 12, 0.8);
+    border-color:rgba(250, 204, 21, 0.52);
+    color:#FFFBEB;
+  }
+  body[data-theme="tet-2027"] .modal input::placeholder{ color:rgba(255, 251, 235, 0.52); }
+  body[data-theme="tet-2027"] .modal button{
+    background:linear-gradient(180deg, #FDE047 0%, #F59E0B 65%, #EA580C 100%);
+    color:#7F1D1D;
+    box-shadow:0 4px 0 #9A3412;
+  }
+  body[data-theme="tet-2027"] .modal .row button.secondary{
+    background:rgba(92, 10, 14, 0.85);
+    color:#FEF08A;
+    border-color:rgba(250, 204, 21, 0.55);
+    box-shadow:0 3px 0 rgba(56, 4, 8, 0.8);
+  }
+  body[data-theme="tet-2027"] .modal button.theme-card{
+    background:rgba(92, 10, 14, 0.85);
+    border-color:rgba(250, 204, 21, 0.45);
+    color:#FFFBEB;
+    box-shadow:0 4px 12px rgba(45, 2, 5, 0.45);
+  }
+  body[data-theme="tet-2027"] .modal button.theme-card.active{
+    border-color:#FDE047;
+    box-shadow:0 0 0 3px rgba(253, 224, 71, 0.28), 0 8px 18px rgba(45, 2, 5, 0.5);
+  }
+  body[data-theme="tet-2027"] .modal-divider{ color:#FDE68A; }
+  body[data-theme="tet-2027"] .modal-divider::before,
+  body[data-theme="tet-2027"] .modal-divider::after{ background:rgba(250, 204, 21, 0.35); }
+  body[data-theme="tet-2027"] .color-picker-label{ color:#FEF08A; }
+  body[data-theme="tet-2027"] .modal button.color-swatch.selected{ border-color:#FDE047; }
+  body[data-theme="tet-2027"] .toast{
+    background:#7F1D1D;
+    color:#FEF08A;
+    border-color:#FACC15;
+  }
+
+  /* =========================================================
+   * THEME: SĂN QUÀ GIÁNG SINH 2026 (Noel 2026)
+   * ========================================================= */
+  body[data-theme="noel-2026"]{
+    --ink:#F0F9FF;
+    --ink-soft:#BAE6FD;
+    --chili:#E11D48;
+    --card-shadow:0 20px 44px rgba(4, 12, 28, 0.58), 0 4px 14px rgba(4, 12, 28, 0.36);
+    --pill-shadow:0 4px 14px rgba(4, 12, 28, 0.42);
+    background:
+      linear-gradient(180deg, rgba(7, 20, 43, 0.42) 0%, rgba(16, 43, 82, 0.38) 100%),
+      url('/assets/noel-2026/bg-noel-night.webp') center/cover no-repeat fixed,
+      linear-gradient(180deg, #07142B 0%, #102B52 100%);
+    color:#F0F9FF;
+  }
+  body[data-theme="noel-2026"] .noel-top-decor{ display:block; }
+  body[data-theme="noel-2026"] .sparkle-layer{ display:none; }
+  body[data-theme="noel-2026"] .bg-sunburst{
+    background:repeating-conic-gradient(
+      from 0deg,
+      rgba(186, 230, 253, 0.06) 0deg 10deg,
+      transparent 10deg 20deg
+    );
+  }
+  body[data-theme="noel-2026"] .brand-text-default{ display:none; }
+  body[data-theme="noel-2026"] .noel-brand-logo{ display:block; }
+  body[data-theme="noel-2026"] .hero-title,
+  body[data-theme="noel-2026"] .hero-sub{ display:none; }
+  body[data-theme="noel-2026"] .noel-hero-img{ display:block; }
+
+  body[data-theme="noel-2026"] .nav-bar-pill{
+    background:rgba(12, 31, 63, 0.78);
+    border:1.5px solid rgba(147, 197, 253, 0.45);
+  }
+  body[data-theme="noel-2026"] .nav-btn{ color:#F0F9FF; }
+  body[data-theme="noel-2026"] .nav-btn:hover{ background:rgba(147, 197, 253, 0.2); }
+  body[data-theme="noel-2026"] .nav-btn.primary{
+    background:linear-gradient(180deg, #FFF1A8 0%, #FACC15 100%);
+    color:#0F172A;
+    box-shadow:0 2px 8px rgba(4, 12, 28, 0.4);
+  }
+  body[data-theme="noel-2026"] .room-code{
+    background:#0F274C;
+    color:#FFF1A8;
+  }
+
+  body[data-theme="noel-2026"] .soft-pill{
+    background:rgba(12, 31, 63, 0.8);
+    border:1.5px solid rgba(147, 197, 253, 0.45);
+    color:#F0F9FF;
+  }
+  body[data-theme="noel-2026"] button.soft-pill:hover{
+    background:rgba(21, 50, 96, 0.92);
+  }
+  body[data-theme="noel-2026"] .who-badge{
+    background:color-mix(in srgb, var(--my-color) 28%, rgba(12, 31, 63, 0.88));
+    border-color:#FACC15;
+  }
+  body[data-theme="noel-2026"] .gold-pill{
+    background:linear-gradient(180deg, #FFF1A8 0%, #FACC15 58%, #D97706 100%);
+    color:#451A03;
+    box-shadow:0 3px 0 #92400E, 0 6px 16px rgba(4, 12, 28, 0.45);
+  }
+  body[data-theme="noel-2026"] .gold-pill.active{
+    background:linear-gradient(180deg, #6EE7B7 0%, #10B981 100%);
+    color:#064E3B;
+    box-shadow:0 3px 0 #047857, 0 6px 14px rgba(4, 120, 87, 0.35);
+  }
+
+  /* Noel 2026 Glassmorphism Navy Cards */
+  body[data-theme="noel-2026"] .carnival-card{
+    background:linear-gradient(180deg, rgba(16, 42, 82, 0.86) 0%, rgba(9, 24, 52, 0.92) 100%);
+    border:2.5px solid rgba(250, 204, 21, 0.65);
+    box-shadow:var(--card-shadow), inset 0 1px 0 rgba(224, 242, 254, 0.28);
+    backdrop-filter:blur(10px);
+  }
+  body[data-theme="noel-2026"] .card-tab{
+    background:linear-gradient(180deg, #E11D48 0%, #B91C1C 100%);
+    color:#FFFBEB;
+    border:2.5px solid #FDE047;
+    box-shadow:0 4px 0 #7F1D1D, 0 8px 18px rgba(4, 12, 28, 0.5);
+  }
+  body[data-theme="noel-2026"] .section-label{ color:#FFF1A8; }
+  body[data-theme="noel-2026"] .count-chip{
+    background:rgba(56, 189, 248, 0.2);
+    border:1px solid rgba(147, 197, 253, 0.45);
+    color:#E0F2FE;
+  }
+  body[data-theme="noel-2026"] .divider-soft{
+    background:linear-gradient(90deg, transparent, rgba(147, 197, 253, 0.38), transparent);
+  }
+  body[data-theme="noel-2026"] .scroll-cream::-webkit-scrollbar-thumb{
+    background:rgba(147, 197, 253, 0.35);
+  }
+
+  body[data-theme="noel-2026"] .add-row input,
+  body[data-theme="noel-2026"] .chat-row input{
+    background:rgba(7, 20, 43, 0.78);
+    border-color:rgba(147, 197, 253, 0.42);
+    color:#F0F9FF;
+  }
+  body[data-theme="noel-2026"] .add-row input::placeholder,
+  body[data-theme="noel-2026"] .chat-row input::placeholder{
+    color:rgba(186, 230, 253, 0.55);
+  }
+  body[data-theme="noel-2026"] .add-row button{
+    box-shadow:0 3px 0 rgba(0, 0, 0, 0.4);
+  }
+  body[data-theme="noel-2026"] .add-row button:disabled{
+    background:rgba(255, 255, 255, 0.16);
+    color:rgba(240, 249, 255, 0.48);
+  }
+
+  body[data-theme="noel-2026"] .tag{
+    background:color-mix(in srgb, var(--tag-color, #38BDF8) 24%, rgba(7, 20, 43, 0.82));
+    border-color:color-mix(in srgb, var(--tag-color, #38BDF8) 58%, rgba(186, 230, 253, 0.65));
+    color:#F0F9FF;
+  }
+  body[data-theme="noel-2026"] .tag .owner{ color:#BAE6FD; }
+  body[data-theme="noel-2026"] .tag button{ color:rgba(240, 249, 255, 0.65); }
+  body[data-theme="noel-2026"] .tag button:hover{ color:#FDE047; background:rgba(250, 204, 21, 0.16); }
+  body[data-theme="noel-2026"] .error-note{ color:#FDE047; }
+
+  body[data-theme="noel-2026"] .suggest-chip{
+    background:rgba(10, 28, 58, 0.78);
+    border-color:rgba(147, 197, 253, 0.36);
+    color:#F0F9FF;
+    box-shadow:0 2px 0 rgba(4, 12, 28, 0.6);
+  }
+  body[data-theme="noel-2026"] .suggest-chip:hover{
+    background:rgba(56, 189, 248, 0.22);
+    border-color:#FACC15;
+  }
+
+  body[data-theme="noel-2026"] .member-item{
+    background:color-mix(in srgb, var(--member-color, #38BDF8) 20%, rgba(7, 20, 43, 0.78));
+    border-color:rgba(147, 197, 253, 0.32);
+    color:#F0F9FF;
+  }
+  body[data-theme="noel-2026"] .member-name{ color:#F0F9FF; }
+
+  /* Noel 2026 Wheel Alignment & Styling */
+  body[data-theme="noel-2026"] .wheel-aura{
+    background:radial-gradient(circle, rgba(255, 241, 168, 0.52) 0%, rgba(56, 189, 248, 0.26) 55%, transparent 74%);
+  }
+  body[data-theme="noel-2026"] .wheel-canvas-slot{
+    left:50%;
+    top:51.6%;
+    width:76%;
+    height:76%;
+    box-shadow:inset 0 0 18px rgba(4, 12, 28, 0.55);
+  }
+  body[data-theme="noel-2026"] .wheel-frame-img{
+    filter:drop-shadow(0 18px 34px rgba(4, 12, 28, 0.65));
+  }
+  body[data-theme="noel-2026"] .hub-wrap{
+    left:50%;
+    top:51.6%;
+    width:25.5%;
+    height:25.5%;
+  }
+
+  body[data-theme="noel-2026"] .status-pill{
+    background:rgba(12, 31, 63, 0.85);
+    border:1.5px solid rgba(147, 197, 253, 0.48);
+    color:#F0F9FF;
+  }
+  body[data-theme="noel-2026"] .locked-note{
+    background:rgba(7, 20, 43, 0.82);
+    border:1px solid rgba(250, 204, 21, 0.45);
+    color:#FFF1A8;
+  }
+  body[data-theme="noel-2026"] .reset-btn{
+    background:rgba(12, 31, 63, 0.88);
+    border-color:#FACC15;
+    color:#FFF1A8;
+  }
+  body[data-theme="noel-2026"] .reset-btn:hover{
+    background:rgba(185, 28, 28, 0.9);
+  }
+
+  /* Noel 2026 Right Panel */
+  body[data-theme="noel-2026"] .winner-spotlight{
+    background:linear-gradient(135deg, #FFF1A8 0%, #FACC15 100%);
+    border:2px solid #FFFFFF;
+    box-shadow:0 6px 18px rgba(4, 12, 28, 0.4), inset 0 2px 6px rgba(255,255,255,0.65);
+  }
+  body[data-theme="noel-2026"] .winner-kicker{ color:#92400E; }
+  body[data-theme="noel-2026"] .winner-title{ color:#7F1D1D; }
+  body[data-theme="noel-2026"] .history-item{ border-bottom-color:rgba(147, 197, 253, 0.24); }
+  body[data-theme="noel-2026"] .history-item .dish{ color:#F0F9FF; }
+  body[data-theme="noel-2026"] .history-item .meta{ color:rgba(186, 230, 253, 0.8); }
+  body[data-theme="noel-2026"] .chat-msg{
+    background:rgba(7, 20, 43, 0.72);
+    border-color:rgba(147, 197, 253, 0.25);
+  }
+  body[data-theme="noel-2026"] .chat-msg.mine{
+    background:rgba(30, 64, 124, 0.75);
+    border-color:rgba(250, 204, 21, 0.55);
+  }
+  body[data-theme="noel-2026"] .chat-text{ color:#F0F9FF; }
+  body[data-theme="noel-2026"] .chat-time{ color:rgba(186, 230, 253, 0.7); }
+  body[data-theme="noel-2026"] .chat-row button{
+    background:linear-gradient(180deg, #FFF1A8 0%, #FACC15 100%);
+    color:#451A03;
+    box-shadow:0 3px 0 #B45309;
+  }
+
+  /* Noel 2026 Modals & Toast */
+  body[data-theme="noel-2026"] .overlay{ background:rgba(4, 12, 28, 0.76); }
+  body[data-theme="noel-2026"] .modal{
+    background:linear-gradient(180deg, #102B52 0%, #07142B 100%);
+    border:2.5px solid #FACC15;
+    color:#F0F9FF;
+    box-shadow:0 24px 60px rgba(2, 6, 18, 0.75);
+  }
+  body[data-theme="noel-2026"] .modal .eyebrow2{ color:#FFF1A8; }
+  body[data-theme="noel-2026"] .modal .dish{ color:#F0F9FF; text-shadow:0 2px 8px rgba(4, 12, 28, 0.6); }
+  body[data-theme="noel-2026"] .modal p.desc{ color:rgba(224, 242, 254, 0.85); }
+  body[data-theme="noel-2026"] .modal input{
+    background:rgba(5, 15, 34, 0.82);
+    border-color:rgba(147, 197, 253, 0.45);
+    color:#F0F9FF;
+  }
+  body[data-theme="noel-2026"] .modal input::placeholder{ color:rgba(186, 230, 253, 0.5); }
+  body[data-theme="noel-2026"] .modal button{
+    background:linear-gradient(180deg, #FFF1A8 0%, #FACC15 62%, #D97706 100%);
+    color:#451A03;
+    box-shadow:0 4px 0 #92400E;
+  }
+  body[data-theme="noel-2026"] .modal .row button.secondary{
+    background:rgba(12, 31, 63, 0.85);
+    color:#E0F2FE;
+    border-color:rgba(147, 197, 253, 0.45);
+    box-shadow:0 3px 0 rgba(4, 12, 28, 0.8);
+  }
+  body[data-theme="noel-2026"] .modal button.theme-card{
+    background:rgba(10, 28, 58, 0.85);
+    border-color:rgba(147, 197, 253, 0.38);
+    color:#F0F9FF;
+    box-shadow:0 4px 12px rgba(4, 12, 28, 0.5);
+  }
+  body[data-theme="noel-2026"] .modal button.theme-card.active{
+    border-color:#FACC15;
+    box-shadow:0 0 0 3px rgba(250, 204, 21, 0.28), 0 8px 18px rgba(4, 12, 28, 0.55);
+  }
+  body[data-theme="noel-2026"] .modal-divider{ color:#BAE6FD; }
+  body[data-theme="noel-2026"] .modal-divider::before,
+  body[data-theme="noel-2026"] .modal-divider::after{ background:rgba(147, 197, 253, 0.32); }
+  body[data-theme="noel-2026"] .color-picker-label{ color:#FFF1A8; }
+  body[data-theme="noel-2026"] .modal button.color-swatch.selected{ border-color:#FACC15; }
+  body[data-theme="noel-2026"] .toast{
+    background:#0F274C;
+    color:#FFF1A8;
+    border-color:#FACC15;
+  }
 </style>
 </head>
 <body>
   <div class="bg-sunburst" aria-hidden="true"></div>
+  <img class="tet-decor tet-decor-left" data-theme-img="tet-2027" data-src="/assets/tet-2027/decor-hoa-mai-left.webp" alt="" aria-hidden="true">
+  <img class="tet-decor tet-decor-right" data-theme-img="tet-2027" data-src="/assets/tet-2027/decor-hoa-dao-right.webp" alt="" aria-hidden="true">
+  <img class="noel-top-decor" data-theme-img="noel-2026" data-src="/assets/noel-2026/decor-top-lights.webp" alt="" aria-hidden="true">
   <div class="sparkle-layer" id="sparkleLayer" aria-hidden="true"></div>
+  <div class="tet-petals-layer" id="tetPetalsLayer" aria-hidden="true"></div>
+  <div class="noel-snow-layer" id="noelSnowLayer" aria-hidden="true"></div>
   <canvas id="confettiCanvas"></canvas>
 
   <div class="page">
     <!-- Topbar matching reference layout -->
     <div class="topbar">
       <div class="topbar-left">
-        <div class="brand-row">🥢 ĂN GÌ ĐÂY?</div>
+        <div class="brand-row">
+          <span class="brand-text-default">🥢 ĂN GÌ ĐÂY?</span>
+          <img class="tet-brand-logo" data-theme-img="tet-2027" data-src="/assets/tet-2027/logo-tet-2027.webp" alt="Tết 2027">
+          <img class="noel-brand-logo" data-theme-img="noel-2026" data-src="/assets/noel-2026/logo-christmas-2026.webp" alt="Christmas 2026">
+        </div>
         <div class="nav-bar-pill">
           <button type="button" class="nav-btn primary" id="roomBtn" title="Tạo phòng mới hoặc chuyển phòng">
             <span>🏠</span>
-            <span id="roomNameText">Phòng chung</span>
+            <span id="roomNameText">Chọn phòng</span>
             <span class="room-code" id="roomCodeBadge" style="display:none;"></span>
           </button>
-          <button type="button" class="nav-btn" id="copyLinkBtn" title="Copy link mời bạn bè">📋 Copy link</button>
+          <button type="button" class="nav-btn" id="copyLinkBtn" title="Copy link mời bạn bè">📋 Link</button>
+          <button type="button" class="nav-btn" id="themeBtn" title="Đổi giao diện">🎨 Giao diện</button>
           <button type="button" class="nav-btn" id="soundToggle" title="Bật/tắt âm thanh">🔊</button>
         </div>
       </div>
@@ -1131,6 +1928,8 @@
       <div class="hero-center">
         <h1 class="hero-title">HÔM NAY ĂN GÌ?</h1>
         <p class="hero-sub">Vòng quay ẩm thực • Đồ ăn ngon, chốt liền tay!</p>
+        <img class="tet-hero-img" data-theme-img="tet-2027" data-src="/assets/tet-2027/title-xuan-dinh-mui-2027.webp" alt="Xuân Đinh Mùi 2027 — Vòng Quay May Mắn">
+        <img class="noel-hero-img" data-theme-img="noel-2026" data-src="/assets/noel-2026/title-san-qua-giang-sinh.webp?v=2" alt="Vòng Quay Giáng Sinh — Mở Tiệc Món Ngon • Quay Liền Tay">
       </div>
 
       <div class="topbar-right">
@@ -1193,12 +1992,12 @@
             <div class="wheel-canvas-slot">
               <canvas id="wheelCanvas" width="760" height="760"></canvas>
             </div>
-            <img class="wheel-frame-img" id="wheelFrameImg" src="/assets/wheel-frame.png" alt="Khung vòng quay ẩm thực">
+            <img class="wheel-frame-img" id="wheelFrameImg" src="/assets/wheel-frame.webp" alt="Khung vòng quay ẩm thực">
             <div class="rim-bulbs" id="rimBulbs"></div>
 
             <div class="hub-wrap">
               <button type="button" class="hub-btn" id="spinBtn" disabled title="Quay ngay!">
-                <img src="/assets/spin-btn.png" alt="QUAY NGAY!">
+                <img id="spinBtnImg" src="/assets/spin-btn.webp" alt="QUAY NGAY!">
               </button>
             </div>
           </div>
@@ -1271,22 +2070,20 @@
   <!-- Create / Switch Room Modal -->
   <div class="overlay" id="roomOverlay">
     <div class="modal">
-      <div class="eyebrow2">🏠 Quản lý phòng</div>
-      <p class="desc">Tạo phòng riêng cho nhóm bạn — người tạo tự động có quyền Admin để quay.</p>
+      <div class="eyebrow2" id="roomModalTitle">🏠 Chọn hoặc tạo phòng</div>
+      <p class="desc" id="roomModalDesc">Nhập mã phòng có sẵn để tham gia hoặc tạo phòng riêng mới — người tạo tự động có quyền Admin để quay.</p>
+
+      <div class="join-row">
+        <input id="joinRoomCodeInput" type="text" placeholder="Nhập mã phòng (VD: PHONG1)..." maxlength="32">
+        <button type="button" id="joinRoomBtn">Vào phòng</button>
+      </div>
+      <div class="error-note" id="roomError" style="margin-bottom:10px;"></div>
+
+      <div class="modal-divider">hoặc tạo phòng mới</div>
       <input id="newRoomNameInput" type="text" placeholder="Tên phòng (VD: Team Dev ăn trưa)" maxlength="40">
       <input id="newRoomPassInput" type="password" placeholder="Mật khẩu Admin phòng (tuỳ chọn)" maxlength="40" style="margin-top:0;">
-      <div class="error-note" id="roomError" style="margin-bottom:10px;"></div>
       <div class="row">
         <button id="createRoomSubmit">➕ Tạo phòng mới</button>
-      </div>
-
-      <div class="modal-divider">hoặc vào phòng có sẵn</div>
-      <div class="join-row">
-        <input id="joinRoomCodeInput" type="text" placeholder="Nhập mã phòng..." maxlength="32">
-        <button type="button" class="secondary" id="joinRoomBtn">Vào</button>
-      </div>
-      <div class="row">
-        <button type="button" class="secondary" id="goDefaultRoomBtn">Về phòng chung</button>
         <button type="button" class="secondary" id="roomCancel">Đóng</button>
       </div>
     </div>
@@ -1306,6 +2103,18 @@
       <div class="row">
         <button id="nameSubmit">Vào vòng quay</button>
         <button class="secondary" id="profileCancel" style="display:none;">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Theme Switcher Modal -->
+  <div class="overlay" id="themeOverlay">
+    <div class="modal theme-modal">
+      <div class="eyebrow2">🎨 Chọn giao diện</div>
+      <p class="desc">Đổi phong cách hiển thị cho vòng quay của bạn. Lựa chọn sẽ được lưu tự động.</p>
+      <div class="theme-grid" id="themeGrid"></div>
+      <div class="row">
+        <button type="button" class="secondary" id="themeCancel">Đóng</button>
       </div>
     </div>
   </div>
@@ -1331,16 +2140,127 @@
     '🍤','🧁','🍱','🍏','🍩','🧋','🥐','🍗'
   ];
 
+  const THEMES = {
+    default: {
+      id: 'default',
+      name: 'Ẩm thực (Mặc định)',
+      desc: 'Tông cam đào ấm áp, nhân vật đồ ăn vui nhộn',
+      previewClass: 'preview-default',
+      previewImg: '/assets/wheel-frame.webp',
+      btnLabel: '🎨 Giao diện',
+      frameSrc: '/assets/wheel-frame.webp',
+      spinBtnSrc: '/assets/spin-btn.webp',
+      bulbRadiusRatio: 0.328,
+      hiddenBulbs: [0, 12],
+      confettiEmojis: ORBIT_FOODS,
+      pageTitle: 'Hôm Nay Ăn Gì? — Vòng Quay Món Ăn'
+    },
+    'noel-2026': {
+      id: 'noel-2026',
+      name: 'Giáng Sinh 2026',
+      desc: 'Đêm đông tuyết rơi, Santa, tuần lộc & nhạc Noel ấm áp',
+      previewClass: 'preview-noel',
+      previewImg: '/assets/noel-2026/wheel-frame-noel.webp',
+      btnLabel: '🎄 Noel',
+      frameSrc: '/assets/noel-2026/wheel-frame-noel.webp',
+      spinBtnSrc: '/assets/noel-2026/btn-quay-ngay.webp',
+      customBulbs: [
+        { x: 38.3, y: 10.1 },
+        { x: 61.5, y: 10.1 },
+        { x: 87.8, y: 28.9 },
+        { x: 91.8, y: 45.2 },
+        { x: 92.5, y: 55.9 },
+        { x: 93.0, y: 64.9 },
+        { x: 10.5, y: 68.5 },
+        { x: 8.3,  y: 47.9 },
+        { x: 9.1,  y: 35.8 }
+      ],
+      confettiEmojis: ['❄️','🎄','🎁','🎅','⛄','🔔','⭐','🦌'],
+      pageTitle: 'Vòng Quay Giáng Sinh — Mở Tiệc Món Ngon'
+    },
+    'tet-2027': {
+      id: 'tet-2027',
+      name: 'Tết Đinh Mùi 2027',
+      desc: 'Đỏ vàng rực rỡ, Dê Vàng, hoa mai, hoa đào & pháo hoa',
+      previewClass: 'preview-tet',
+      previewImg: '/assets/tet-2027/wheel-frame-2027.webp',
+      btnLabel: '🧧 Tết 2027',
+      frameSrc: '/assets/tet-2027/wheel-frame-2027.webp',
+      spinBtnSrc: '/assets/tet-2027/btn-quay-ngay.webp',
+      customBulbs: [
+        { x: 29.2, y: 20.1 },
+        { x: 70.6, y: 20.1 },
+        { x: 83.2, y: 32.5 },
+        { x: 76.4, y: 81.3 },
+        { x: 23.4, y: 81.4 },
+        { x: 16.6, y: 32.5 }
+      ],
+      confettiEmojis: ['🧧','🏮','🎆','🪙','🎁','🌼','🌸','✨'],
+      pageTitle: 'Xuân Đinh Mùi 2027 — Vòng Quay May Mắn'
+    }
+  };
+
+  const TET_ICON_SRCS = [
+    '/assets/tet-2027/icons/icon-li-xi.webp',
+    '/assets/tet-2027/icons/icon-hop-qua.webp',
+    '/assets/tet-2027/icons/icon-banh-chung.webp',
+    '/assets/tet-2027/icons/icon-thoi-vang.webp',
+    '/assets/tet-2027/icons/icon-dong-xu.webp',
+    '/assets/tet-2027/icons/icon-voucher-50.webp'
+  ];
+  let tetIconImgs = [];
+
+  const NOEL_ICON_SRCS = [
+    '/assets/noel-2026/icons/icon-hop-qua-santa.webp',
+    '/assets/noel-2026/icons/icon-tat-noel.webp',
+    '/assets/noel-2026/icons/icon-ly-su.webp',
+    '/assets/noel-2026/icons/icon-mu-len.webp',
+    '/assets/noel-2026/icons/icon-banh-gung.webp',
+    '/assets/noel-2026/icons/icon-voucher.webp',
+    '/assets/noel-2026/icons/icon-keo-gay.webp',
+    '/assets/noel-2026/icons/icon-gau-tuan-loc.webp'
+  ];
+  let noelIconImgs = [];
+
+  function ensureThemeAssetsLoaded(themeId){
+    document.querySelectorAll(`img[data-theme-img="${themeId}"][data-src]`).forEach(img => {
+      if(!img.getAttribute('src')){
+        img.src = img.dataset.src;
+      }
+    });
+    if(themeId === 'tet-2027' && tetIconImgs.length === 0){
+      tetIconImgs = TET_ICON_SRCS.map(src => {
+        const img = new Image();
+        img.src = src;
+        img.onload = () => { if(currentTheme === 'tet-2027' && !spinning && latestItems.length === 0) drawWheel(latestItems); };
+        return img;
+      });
+    } else if(themeId === 'noel-2026' && noelIconImgs.length === 0){
+      noelIconImgs = NOEL_ICON_SRCS.map(src => {
+        const img = new Image();
+        img.src = src;
+        img.onload = () => { if(currentTheme === 'noel-2026' && !spinning && latestItems.length === 0) drawWheel(latestItems); };
+        return img;
+      });
+    }
+  }
+
+  const savedTheme = localStorage.getItem('foodwheel_theme');
+  let currentTheme = (savedTheme && THEMES[savedTheme]) ? savedTheme : 'default';
+
   function getRoomIdFromUrl(){
-    const raw = new URLSearchParams(location.search).get('room') || 'default';
-    return raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32) || 'default';
+    const raw = new URLSearchParams(location.search).get('room') || '';
+    const cleaned = raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32);
+    if(!cleaned || cleaned === 'default') return null;
+    return cleaned;
   }
   function tokenStorageKey(rId){
-    return rId === 'default' ? 'foodwheel_admin_token' : ('foodwheel_admin_token_' + rId);
+    return 'foodwheel_admin_token_' + (rId || '');
   }
 
   let currentRoomId = getRoomIdFromUrl();
-  let currentRoomName = currentRoomId === 'default' ? 'Phòng chung' : ('Phòng ' + currentRoomId.toUpperCase());
+  let currentRoomName = currentRoomId ? ('Phòng ' + currentRoomId.toUpperCase()) : 'Chưa chọn phòng';
+  let roomModalMandatory = false;
   let palette = DEFAULT_PALETTE.slice();
   let latestItems = [];
   let latestHistory = [];
@@ -1349,7 +2269,7 @@
   let spinAnimFrame = null;
   let currentRotation = 0;
   let lastSeenSpinId = null;
-  let adminToken = localStorage.getItem(tokenStorageKey(currentRoomId)) || null;
+  let adminToken = currentRoomId ? (localStorage.getItem(tokenStorageKey(currentRoomId)) || null) : null;
   let soundEnabled = localStorage.getItem('foodwheel_sound') !== 'off';
 
   let myId = localStorage.getItem('foodwheel_my_id');
@@ -1376,7 +2296,11 @@
   const canvas = document.getElementById('wheelCanvas');
   const wheelStage = document.getElementById('wheelStage');
   const wheelFrameImg = document.getElementById('wheelFrameImg');
+  const spinBtnImg = document.getElementById('spinBtnImg');
   const rimBulbsEl = document.getElementById('rimBulbs');
+  const themeBtn = document.getElementById('themeBtn');
+  const themeOverlay = document.getElementById('themeOverlay');
+  const themeGrid = document.getElementById('themeGrid');
   const roomBtn = document.getElementById('roomBtn');
   const roomNameText = document.getElementById('roomNameText');
   const roomCodeBadge = document.getElementById('roomCodeBadge');
@@ -1421,7 +2345,7 @@
   let lastReadChatId = null;
   let lastChatTailId = null;
   let unreadCount = 0;
-  const baseTitle = document.title;
+  let baseTitle = document.title;
 
   function isAdmin(){ return !!adminToken; }
   function isRealEnter(e){ return e.key === 'Enter' && !e.isComposing && e.keyCode !== 229; }
@@ -1483,13 +2407,28 @@
   function renderRimBulbs(){
     rimBulbsEl.innerHTML = '';
     bulbEls = [];
+    const theme = THEMES[currentTheme] || THEMES.default;
+    if(Array.isArray(theme.customBulbs) && theme.customBulbs.length > 0){
+      rimBulbsEl.classList.add('custom-pos');
+      theme.customBulbs.forEach(p => {
+        const b = document.createElement('div');
+        b.className = 'rim-bulb';
+        b.style.left = p.x + '%';
+        b.style.top = p.y + '%';
+        rimBulbsEl.appendChild(b);
+        bulbEls.push(b);
+      });
+      updateBulbPattern();
+      return;
+    }
+
+    rimBulbsEl.classList.remove('custom-pos');
     const stageW = wheelStage.offsetWidth || 550;
-    const radius = -(stageW * 0.328);
+    const radius = -(stageW * theme.bulbRadiusRatio);
     for(let i = 0; i < BULB_COUNT; i++){
       const b = document.createElement('div');
       b.className = 'rim-bulb';
-      // Ẩn bóng đèn ở đúng 12h (Bánh mì cầm kim) và 6h (Bánh xèo) để khớp viền ảnh
-      if(i === 0 || i === 12) b.style.visibility = 'hidden';
+      if(theme.hiddenBulbs.includes(i)) b.style.visibility = 'hidden';
       b.style.setProperty('--b-angle', ((i / BULB_COUNT) * 360) + 'deg');
       b.style.setProperty('--b-radius', radius + 'px');
       rimBulbsEl.appendChild(b);
@@ -1499,16 +2438,25 @@
   }
 
   function updateBulbPattern(){
-    if(bulbEls.length === 0) return;
+    const count = bulbEls.length;
+    if(count === 0) return;
     if(bulbMode === 'idle'){
       // Nhấp nháy chẵn lẻ ấm áp khi đứng yên
       bulbEls.forEach((b, i) => b.classList.toggle('lit', (i + bulbStep) % 2 === 0));
     } else if(bulbMode === 'spin'){
-      // 3 cụm đèn đuổi nhau chạy vòng tròn siêu mượt khi quay
-      bulbEls.forEach((b, i) => {
-        const pos = ((i - bulbStep) % 8 + 8) % 8;
-        b.classList.toggle('lit', pos === 0 || pos === 1 || pos === 2);
-      });
+      if(count <= 12){
+        // Đuổi vòng tròn mượt trên các nút đèn của khung Tết / Noel
+        bulbEls.forEach((b, i) => {
+          const pos = ((i - bulbStep) % count + count) % count;
+          b.classList.toggle('lit', pos === 0 || pos === 1);
+        });
+      } else {
+        // 3 cụm đèn đuổi nhau chạy vòng tròn siêu mượt khi quay
+        bulbEls.forEach((b, i) => {
+          const pos = ((i - bulbStep) % 8 + 8) % 8;
+          b.classList.toggle('lit', pos === 0 || pos === 1 || pos === 2);
+        });
+      }
     } else if(bulbMode === 'win'){
       // Chớp toàn bộ ăn mừng khi trúng món
       const on = bulbStep % 2 === 0;
@@ -1519,19 +2467,234 @@
   function setBulbMode(mode){
     bulbMode = mode;
     clearInterval(bulbTimer);
-    const interval = mode === 'spin' ? 62 : (mode === 'win' ? 110 : 520);
+    const isCustom = bulbEls.length > 0 && bulbEls.length <= 12;
+    const interval = mode === 'spin' ? (isCustom ? 95 : 62) : (mode === 'win' ? 110 : 520);
     bulbTimer = setInterval(()=>{
-      bulbStep = (bulbStep + 1) % BULB_COUNT;
+      const mod = bulbEls.length || BULB_COUNT;
+      bulbStep = (bulbStep + 1) % mod;
       updateBulbPattern();
     }, interval);
     updateBulbPattern();
   }
 
   window.addEventListener('resize', ()=>{
+    const theme = THEMES[currentTheme] || THEMES.default;
+    if(Array.isArray(theme.customBulbs) && theme.customBulbs.length > 0) return;
     const stageW = wheelStage.offsetWidth || 550;
-    const radius = -(stageW * 0.328);
+    const radius = -(stageW * theme.bulbRadiusRatio);
     bulbEls.forEach(b => b.style.setProperty('--b-radius', radius + 'px'));
   });
+
+  // ---- Hệ thống đổi giao diện (Theme Switcher) ----
+  function renderThemeGrid(){
+    themeGrid.innerHTML = '';
+    Object.values(THEMES).forEach(t => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'theme-card' + (currentTheme === t.id ? ' active' : '');
+      card.innerHTML = `
+        <div class="theme-preview ${escapeHtml(t.previewClass)}">
+          <img src="${escapeHtml(t.previewImg)}" alt="${escapeHtml(t.name)}">
+        </div>
+        <div class="theme-card-title">
+          <span>${escapeHtml(t.name)}</span>
+          <span class="theme-check">Đang dùng</span>
+        </div>
+        <div class="theme-card-desc">${escapeHtml(t.desc)}</div>
+      `;
+      card.addEventListener('click', ()=>{
+        applyTheme(t.id, true);
+        themeOverlay.classList.remove('show');
+        showToast(`🎨 Đã chuyển sang giao diện ${t.name}!`);
+      });
+      themeGrid.appendChild(card);
+    });
+  }
+
+  // ---- Hoa đào & Hoa mai rơi cho giao diện Tết 2027 ----
+  const tetPetalsLayer = document.getElementById('tetPetalsLayer');
+
+  function makeMaiFlowerSvg(){
+    return `<svg viewBox="0 0 40 40" fill="none">
+      <g transform="translate(20 20)">
+        <ellipse cx="0" cy="-9.5" rx="5.2" ry="7.2" fill="#FDE047" stroke="#F59E0B" stroke-width="0.9"/>
+        <ellipse cx="0" cy="-9.5" rx="5.2" ry="7.2" fill="#FACC15" stroke="#F59E0B" stroke-width="0.9" transform="rotate(72)"/>
+        <ellipse cx="0" cy="-9.5" rx="5.2" ry="7.2" fill="#FDE047" stroke="#F59E0B" stroke-width="0.9" transform="rotate(144)"/>
+        <ellipse cx="0" cy="-9.5" rx="5.2" ry="7.2" fill="#FACC15" stroke="#F59E0B" stroke-width="0.9" transform="rotate(216)"/>
+        <ellipse cx="0" cy="-9.5" rx="5.2" ry="7.2" fill="#FEF08A" stroke="#F59E0B" stroke-width="0.9" transform="rotate(288)"/>
+        <circle r="3.4" fill="#DC2626"/>
+        <circle r="1.4" fill="#FEF08A"/>
+      </g>
+    </svg>`;
+  }
+
+  function makeDaoFlowerSvg(){
+    return `<svg viewBox="0 0 40 40" fill="none">
+      <g transform="translate(20 20)">
+        <ellipse cx="0" cy="-9.5" rx="5.2" ry="7.2" fill="#FBCFE8" stroke="#EC4899" stroke-width="0.9"/>
+        <ellipse cx="0" cy="-9.5" rx="5.2" ry="7.2" fill="#F9A8D4" stroke="#EC4899" stroke-width="0.9" transform="rotate(72)"/>
+        <ellipse cx="0" cy="-9.5" rx="5.2" ry="7.2" fill="#FBCFE8" stroke="#EC4899" stroke-width="0.9" transform="rotate(144)"/>
+        <ellipse cx="0" cy="-9.5" rx="5.2" ry="7.2" fill="#F9A8D4" stroke="#EC4899" stroke-width="0.9" transform="rotate(216)"/>
+        <ellipse cx="0" cy="-9.5" rx="5.2" ry="7.2" fill="#FCE7F3" stroke="#EC4899" stroke-width="0.9" transform="rotate(288)"/>
+        <circle r="3.2" fill="#DB2777"/>
+        <circle r="1.4" fill="#FEF08A"/>
+      </g>
+    </svg>`;
+  }
+
+  function makeSinglePetalSvg(isMai){
+    const fill = isMai ? '#FDE047' : '#F9A8D4';
+    const stroke = isMai ? '#F59E0B' : '#EC4899';
+    return `<svg viewBox="0 0 24 24" fill="none">
+      <path d="M12 2 C17 5, 19 13, 12 21 C5 13, 7 5, 12 2 Z" fill="${fill}" stroke="${stroke}" stroke-width="1"/>
+    </svg>`;
+  }
+
+  function renderTetBlossoms(){
+    if(!tetPetalsLayer) return;
+    if(currentTheme !== 'tet-2027'){
+      tetPetalsLayer.innerHTML = '';
+      return;
+    }
+    if(tetPetalsLayer.childElementCount > 0) return;
+
+    const total = 26;
+    const frag = document.createDocumentFragment();
+    for(let i = 0; i < total; i++){
+      const isMai = i % 2 === 0;
+      const isFullFlower = i % 3 !== 2;
+      const sz = isFullFlower ? (18 + (i * 5) % 11) : (12 + (i * 3) % 7);
+      const fallDur = (9.5 + ((i * 1.7) % 8)).toFixed(1);
+      const fallDelay = (-((i * 1.35) % parseFloat(fallDur))).toFixed(2);
+      const swayDur = (3.2 + ((i * 0.9) % 3.2)).toFixed(1);
+      const swayDelay = (-((i * 0.7) % 3)).toFixed(2);
+      const x = ((i * 3.85 + (i % 4) * 1.4) % 98 + 1).toFixed(1);
+      const drift = ((i % 2 === 0 ? 1 : -1) * (24 + (i * 11) % 48)) + 'px';
+      const sway = (18 + (i * 7) % 24) + 'px';
+      const op = (isFullFlower ? 0.88 : 0.78).toFixed(2);
+
+      const outer = document.createElement('div');
+      outer.className = 'tet-blossom';
+      outer.style.setProperty('--x', x + '%');
+      outer.style.setProperty('--sz', sz + 'px');
+      outer.style.setProperty('--op', op);
+      outer.style.setProperty('--fall-dur', fallDur + 's');
+      outer.style.setProperty('--fall-delay', fallDelay + 's');
+      outer.style.setProperty('--drift', drift);
+
+      const inner = document.createElement('div');
+      inner.className = 'tet-blossom-inner';
+      inner.style.setProperty('--sway-dur', swayDur + 's');
+      inner.style.setProperty('--sway-delay', swayDelay + 's');
+      inner.style.setProperty('--sway', sway);
+      inner.style.setProperty('--r0', (-25 - (i % 3) * 10) + 'deg');
+      inner.style.setProperty('--r1', (12 + (i % 4) * 8) + 'deg');
+      inner.style.setProperty('--r2', (35 + (i % 5) * 12) + 'deg');
+      inner.innerHTML = isFullFlower
+        ? (isMai ? makeMaiFlowerSvg() : makeDaoFlowerSvg())
+        : makeSinglePetalSvg(isMai);
+
+      outer.appendChild(inner);
+      frag.appendChild(outer);
+    }
+    tetPetalsLayer.appendChild(frag);
+  }
+
+  // ---- Bông tuyết rơi cho giao diện Noel 2026 ----
+  const noelSnowLayer = document.getElementById('noelSnowLayer');
+
+  function makeSnowflakeSvg(detailed){
+    if(!detailed){
+      return `<svg viewBox="0 0 20 20" fill="none">
+        <circle cx="10" cy="10" r="6" fill="rgba(240,249,255,0.92)"/>
+        <circle cx="10" cy="10" r="9" fill="rgba(186,230,253,0.28)"/>
+      </svg>`;
+    }
+    return `<svg viewBox="0 0 32 32" fill="none" stroke="#F0F9FF" stroke-width="1.8" stroke-linecap="round">
+      <g transform="translate(16 16)">
+        <line x1="0" y1="-12" x2="0" y2="12"/>
+        <line x1="-10.4" y1="-6" x2="10.4" y2="6"/>
+        <line x1="-10.4" y1="6" x2="10.4" y2="-6"/>
+        <path d="M-2.8 -8.5 L0 -6 L2.8 -8.5" />
+        <path d="M-2.8 8.5 L0 6 L2.8 8.5" />
+        <path d="M5.8 -6.6 L5.2 -3 L8.7 -1.6" />
+        <path d="M-5.8 6.6 L-5.2 3 L-8.7 1.6" />
+        <path d="M-8.7 -1.6 L-5.2 -3 L-5.8 -6.6" />
+        <path d="M8.7 1.6 L5.2 3 L5.8 6.6" />
+        <circle cx="0" cy="0" r="2.2" fill="#E0F2FE" stroke="none"/>
+      </g>
+    </svg>`;
+  }
+
+  function renderNoelSnow(){
+    if(!noelSnowLayer) return;
+    if(currentTheme !== 'noel-2026'){
+      noelSnowLayer.innerHTML = '';
+      return;
+    }
+    if(noelSnowLayer.childElementCount > 0) return;
+
+    const total = 34;
+    const frag = document.createDocumentFragment();
+    for(let i = 0; i < total; i++){
+      const detailed = i % 3 !== 2;
+      const sz = detailed ? (14 + (i * 4) % 13) : (7 + (i * 3) % 6);
+      const fallDur = (8.5 + ((i * 1.45) % 9.5)).toFixed(1);
+      const fallDelay = (-((i * 1.15) % parseFloat(fallDur))).toFixed(2);
+      const swayDur = (3.4 + ((i * 0.85) % 3.6)).toFixed(1);
+      const swayDelay = (-((i * 0.65) % 3.2)).toFixed(2);
+      const x = ((i * 2.95 + (i % 5) * 1.1) % 98 + 1).toFixed(1);
+      const drift = ((i % 2 === 0 ? 1 : -1) * (18 + (i * 9) % 42)) + 'px';
+      const sway = (14 + (i * 6) % 24) + 'px';
+      const op = (detailed ? 0.86 : 0.72).toFixed(2);
+
+      const outer = document.createElement('div');
+      outer.className = 'noel-flake';
+      outer.style.setProperty('--x', x + '%');
+      outer.style.setProperty('--sz', sz + 'px');
+      outer.style.setProperty('--op', op);
+      outer.style.setProperty('--fall-dur', fallDur + 's');
+      outer.style.setProperty('--fall-delay', fallDelay + 's');
+      outer.style.setProperty('--drift', drift);
+
+      const inner = document.createElement('div');
+      inner.className = 'noel-flake-inner';
+      inner.style.setProperty('--sway-dur', swayDur + 's');
+      inner.style.setProperty('--sway-delay', swayDelay + 's');
+      inner.style.setProperty('--sway', sway);
+      inner.innerHTML = makeSnowflakeSvg(detailed);
+
+      outer.appendChild(inner);
+      frag.appendChild(outer);
+    }
+    noelSnowLayer.appendChild(frag);
+  }
+
+  function applyTheme(themeId, save){
+    const theme = THEMES[themeId] || THEMES.default;
+    currentTheme = theme.id;
+    document.body.dataset.theme = theme.id;
+    if(save) localStorage.setItem('foodwheel_theme', theme.id);
+    ensureThemeAssetsLoaded(theme.id);
+    if(wheelFrameImg && wheelFrameImg.getAttribute('src') !== theme.frameSrc) wheelFrameImg.src = theme.frameSrc;
+    if(spinBtnImg && spinBtnImg.getAttribute('src') !== theme.spinBtnSrc) spinBtnImg.src = theme.spinBtnSrc;
+    if(themeBtn) themeBtn.textContent = theme.btnLabel;
+    baseTitle = theme.pageTitle;
+    updateTabTitle();
+    renderRimBulbs();
+    renderTetBlossoms();
+    renderNoelSnow();
+    if(themeOverlay.classList.contains('show')) renderThemeGrid();
+    if(typeof syncBgmToTheme === 'function') syncBgmToTheme();
+    if(!spinning) drawWheel(latestItems);
+  }
+
+  themeBtn.addEventListener('click', ()=>{
+    renderThemeGrid();
+    themeOverlay.classList.add('show');
+  });
+  document.getElementById('themeCancel').addEventListener('click', ()=> themeOverlay.classList.remove('show'));
+  themeOverlay.addEventListener('click', (e)=>{ if(e.target === themeOverlay) themeOverlay.classList.remove('show'); });
 
   // ---- Âm thanh Web Audio API ----
   let audioCtx = null;
@@ -1577,13 +2740,449 @@
 
   function updateSoundUI(){
     soundToggle.textContent = soundEnabled ? '🔊' : '🔇';
-    soundToggle.title = soundEnabled ? 'Đang bật âm thanh (bấm để tắt)' : 'Đang tắt âm thanh (bấm để bật)';
+    soundToggle.title = soundEnabled ? 'Đang bật nhạc nền & âm thanh (bấm để tắt)' : 'Đang tắt nhạc nền & âm thanh (bấm để bật)';
   }
   soundToggle.addEventListener('click', ()=>{
     soundEnabled = !soundEnabled;
     localStorage.setItem('foodwheel_sound', soundEnabled ? 'on' : 'off');
     updateSoundUI();
-    if(soundEnabled) playTick();
+    if(soundEnabled){
+      playTick();
+      startBgm();
+    } else {
+      stopBgm();
+    }
+  });
+
+  // ---- Nhạc nền tự động theo giao diện (Web Audio API polyphonic synth) ----
+  const BGM_NOTES = {
+    C3:130.81, D3:146.83, E3:164.81, F3:174.61, G3:196.00, A3:220.00, B3:246.94,
+    C4:261.63, D4:293.66, E4:329.63, F4:349.23, G4:392.00, A4:440.00, B4:493.88,
+    C5:523.25, D5:587.33, E5:659.25, F5:698.46, G5:783.99, A5:880.00, C6:1046.50
+  };
+
+  // Giao diện Mặc định: Giai điệu café/marimba ấm áp, vui tươi (Cmaj7 - Am7 - Dm7 - G7)
+  const DEFAULT_BGM = {
+    stepMs: 285, // ~105 BPM (nốt móc đơn)
+    melody: [
+      'E5',null,'G5','A5', 'G5',null,'E5','D5',
+      'C5',null,'E5','G5', 'A5',null,'G5',null,
+      'F5',null,'A5','G5', 'F5','E5','D5',null,
+      'D5','E5','G5','A5', 'G5',null,'E5',null
+    ],
+    bass: [
+      'C3',null,null,'G3', null,null,'C3',null,
+      'A3',null,null,'E3', null,null,'A3',null,
+      'D3',null,null,'A3', null,null,'D3',null,
+      'G3',null,null,'D3', null,null,'G3',null
+    ],
+    chords: {
+      0:  ['C4','E4','G4','B4'],
+      8:  ['A3','C4','E4','G4'],
+      16: ['D4','F4','A4','C5'],
+      24: ['G3','B3','D4','F4']
+    }
+  };
+
+  // Giao diện Tết 2027: Bài "Ngày Tết Quê Em" (Từ Huy) — Tone Am (Đàn tranh + Sáo trúc + Trống/Chuông Xuân)
+  const TET_BGM = {
+    stepMs: 245, // ~122 BPM rộn ràng ngày Tết
+    melody: [
+      // Đoạn 1: Tết Tết Tết Tết đến rồi! (x3) — Tết đến trong tim mọi người
+      'A5',null,'A5',null, 'A5',null,'A5','G5',
+      'E5',null,null,null, null,null,'G5','E5',
+      'E5',null,'E5',null, 'E5',null,'E5','D5',
+      'C5',null,null,null, null,null,'D5','E5',
+      'A5',null,'A5',null, 'A5',null,'A5','G5',
+      'E5',null,null,null, null,null,null,null,
+      'E5',null,'E5',null, 'D5',null,'C5',null,
+      'G4',null,'A4',null, null,null,null,null,
+      // Đoạn 2: Mừng ngày Tết trên khắp quê tôi... Về chung vui bên gia đình
+      'A4','E5','E5',null, 'E5','G5','E5',null,
+      'A4','D5','D5',null, 'D5','E5','D5',null,
+      'E4','B4','B4',null, 'B4','D5','D5',null,
+      'G4','C5','C5','D5', 'E5','D5','C5',null,
+      'E5','A5','A5',null, 'A5','C6','A5',null,
+      'D5','G5','G5',null, 'G5','A5','E5',null,
+      'A4','D5','D5',null, 'D5','E5','E5',null,
+      'E4','B4','B4','C5', 'B4',null,'A4',null
+    ],
+    flute: {
+      8:   ['E5', 0.9],
+      24:  ['C5', 0.9],
+      40:  ['E5', 0.9],
+      58:  ['A4', 1.1],
+      96:  ['A5', 1.0],
+      126: ['A4', 1.0]
+    },
+    bass: [
+      'A3',null,'E3',null, 'A3',null,'E3',null,
+      'C3',null,'G3',null, 'C3',null,'G3',null,
+      'A3',null,'E3',null, 'A3',null,'E3',null,
+      'C3',null,'G3',null, 'C3',null,'G3',null,
+      'A3',null,'E3',null, 'A3',null,'E3',null,
+      'C3',null,'G3',null, 'C3',null,'G3',null,
+      'D3',null,'A3',null, 'G3',null,'D3',null,
+      'A3',null,'E3',null, 'A3',null,'E3',null,
+      'A3',null,'E3',null, 'A3',null,'E3',null,
+      'D3',null,'A3',null, 'D3',null,'A3',null,
+      'E3',null,'B3',null, 'E3',null,'B3',null,
+      'C3',null,'G3',null, 'C3',null,'G3',null,
+      'A3',null,'E3',null, 'A3',null,'E3',null,
+      'G3',null,'D3',null, 'G3',null,'D3',null,
+      'D3',null,'A3',null, 'D3',null,'A3',null,
+      'E3',null,'B3',null, 'A3',null,'E3',null
+    ],
+    chords: {
+      0:   ['A3','C4','E4'],
+      8:   ['C4','E4','G4'],
+      16:  ['A3','C4','E4'],
+      24:  ['C4','E4','G4'],
+      32:  ['A3','C4','E4'],
+      40:  ['C4','E4','G4'],
+      48:  ['D4','F4','A4'],
+      52:  ['G3','B3','D4'],
+      56:  ['A3','C4','E4'],
+      64:  ['A3','C4','E4'],
+      72:  ['D4','F4','A4'],
+      80:  ['E4','G4','B4'],
+      88:  ['C4','E4','G4'],
+      96:  ['A3','C4','E4'],
+      104: ['G3','B3','D4'],
+      112: ['D4','F4','A4'],
+      120: ['E4','G4','B4'],
+      124: ['A3','C4','E4']
+    }
+  };
+
+  // Giao diện Noel 2026: Giai điệu Giáng Sinh "Jingle Bells" ấm áp (Hộp nhạc Celesta + Hợp âm ấm + Lục lạc tuyết)
+  const NOEL_BGM = {
+    stepMs: 255, // ~117 BPM (vui tươi đêm Giáng Sinh)
+    melody: [
+      'E5',null,'E5',null, 'E5',null,null,null,
+      'E5',null,'E5',null, 'E5',null,null,null,
+      'E5',null,'G5',null, 'C5',null,'D5',null,
+      'E5',null,null,null, null,null,null,null,
+      'F5',null,'F5',null, 'F5',null,'F5',null,
+      'F5',null,'E5',null, 'E5',null,'E5','E5',
+      'E5',null,'D5',null, 'D5',null,'E5',null,
+      'D5',null,null,null, 'G5',null,null,null
+    ],
+    bass: [
+      'C3',null,null,null, 'G3',null,null,null,
+      'C3',null,null,null, 'G3',null,null,null,
+      'C3',null,null,null, 'G3',null,null,null,
+      'C3',null,null,null, 'G3',null,null,null,
+      'F3',null,null,null, 'C3',null,null,null,
+      'C3',null,null,null, 'G3',null,null,null,
+      'D3',null,null,null, 'A3',null,null,null,
+      'G3',null,null,null, 'D3',null,null,null
+    ],
+    chords: {
+      0:  ['C4','E4','G4'],
+      16: ['C4','E4','G4'],
+      32: ['F3','A3','C4'],
+      40: ['C4','E4','G4'],
+      48: ['D4','F4','A4'],
+      56: ['G3','B3','D4']
+    }
+  };
+
+  let bgmTimer = null;
+  let bgmStep = 0;
+  let bgmThemePlaying = null;
+  let bgmMasterGain = null;
+  let bgmDelayNode = null;
+  let bgmDelayFeedback = null;
+  let bgmUnlocked = false;
+
+  function ensureBgmBus(ac){
+    if(bgmMasterGain && bgmMasterGain.context === ac) return bgmMasterGain;
+    const master = ac.createGain();
+    master.gain.value = 0.0001;
+
+    const lp = ac.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 3400;
+
+    // Gentle echo tạo không gian ấm áp cho đàn tranh / marimba
+    const delay = ac.createDelay(0.5);
+    delay.delayTime.value = 0.28;
+    const fb = ac.createGain();
+    fb.gain.value = 0.22;
+    const wet = ac.createGain();
+    wet.gain.value = 0.25;
+
+    master.connect(lp);
+    lp.connect(ac.destination);
+    lp.connect(delay);
+    delay.connect(fb);
+    fb.connect(delay);
+    delay.connect(wet);
+    wet.connect(ac.destination);
+
+    bgmMasterGain = master;
+    bgmDelayNode = delay;
+    bgmDelayFeedback = fb;
+    return master;
+  }
+
+  function playMarimbaNote(ac, dest, freq, t, dur, vol){
+    const osc = ac.createOscillator();
+    const osc2 = ac.createOscillator();
+    const g = ac.createGain();
+    osc.type = 'sine';
+    osc2.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, t);
+    osc2.frequency.setValueAtTime(freq * 2, t);
+    const g2 = ac.createGain();
+    g2.gain.value = 0.16;
+
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+    osc.connect(g);
+    osc2.connect(g2); g2.connect(g);
+    g.connect(dest);
+    osc.start(t); osc2.start(t);
+    osc.stop(t + dur + 0.03); osc2.stop(t + dur + 0.03);
+  }
+
+  function playDanTranhNote(ac, dest, freq, t, dur, vol){
+    const osc = ac.createOscillator();
+    const osc2 = ac.createOscillator();
+    const g = ac.createGain();
+    const g2 = ac.createGain();
+    osc.type = 'triangle';
+    osc2.type = 'sine';
+    // Nhấn nhẹ đầu nốt kiểu gảy đàn tranh
+    osc.frequency.setValueAtTime(freq * 1.008, t);
+    osc.frequency.exponentialRampToValueAtTime(freq, t + 0.035);
+    osc2.frequency.setValueAtTime(freq * 2, t);
+    g2.gain.value = 0.24;
+
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+    osc.connect(g);
+    osc2.connect(g2); g2.connect(g);
+    g.connect(dest);
+    osc.start(t); osc2.start(t);
+    osc.stop(t + dur + 0.04); osc2.stop(t + dur + 0.04);
+  }
+
+  function playFluteNote(ac, dest, freq, t, dur, vol){
+    const osc = ac.createOscillator();
+    const vib = ac.createOscillator();
+    const vibGain = ac.createGain();
+    const g = ac.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, t);
+    vib.frequency.setValueAtTime(5.2, t);
+    vibGain.gain.setValueAtTime(3.2, t);
+    vib.connect(vibGain);
+    vibGain.connect(osc.frequency);
+
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.14);
+    g.gain.setValueAtTime(vol * 0.85, t + Math.max(0.16, dur - 0.18));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+    osc.connect(g);
+    g.connect(dest);
+    osc.start(t); vib.start(t);
+    osc.stop(t + dur + 0.04); vib.stop(t + dur + 0.04);
+  }
+
+  function playSoftPad(ac, dest, notes, t, dur, vol){
+    notes.forEach(n => {
+      const freq = BGM_NOTES[n];
+      if(!freq) return;
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(g);
+      g.connect(dest);
+      osc.start(t);
+      osc.stop(t + dur + 0.04);
+    });
+  }
+
+  function playSoftPerc(ac, dest, t, isBell){
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    if(isBell){
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1567.98, t); // G6 chuông nhỏ
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.045, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+      osc.connect(g); g.connect(dest);
+      osc.start(t); osc.stop(t + 0.45);
+    } else {
+      // Tiếng mõ/trống Tết trầm nhẹ
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(145, t);
+      osc.frequency.exponentialRampToValueAtTime(62, t + 0.09);
+      g.gain.setValueAtTime(0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+      osc.connect(g); g.connect(dest);
+      osc.start(t); osc.stop(t + 0.12);
+    }
+  }
+
+  function playCelestaNote(ac, dest, freq, t, dur, vol){
+    const osc = ac.createOscillator();
+    const osc2 = ac.createOscillator();
+    const g = ac.createGain();
+    const g2 = ac.createGain();
+    osc.type = 'sine';
+    osc2.type = 'sine';
+    osc.frequency.setValueAtTime(freq, t);
+    osc2.frequency.setValueAtTime(freq * 3, t); // âm bội lấp lánh như hộp nhạc Giáng Sinh
+    g2.gain.value = 0.14;
+
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+    osc.connect(g);
+    osc2.connect(g2); g2.connect(g);
+    g.connect(dest);
+    osc.start(t); osc2.start(t);
+    osc.stop(t + dur + 0.04); osc2.stop(t + dur + 0.04);
+  }
+
+  function playSleighBell(ac, dest, t){
+    [2637.02, 3135.96, 3520.0].forEach((f, idx) => {
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, t + idx * 0.01);
+      g.gain.setValueAtTime(0.0001, t + idx * 0.01);
+      g.gain.linearRampToValueAtTime(0.022, t + idx * 0.01 + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + idx * 0.01 + 0.16);
+      osc.connect(g); g.connect(dest);
+      osc.start(t + idx * 0.01);
+      osc.stop(t + idx * 0.01 + 0.18);
+    });
+  }
+
+  function tickBgmStep(){
+    if(!soundEnabled || document.hidden) return;
+    const ac = getAudioCtx();
+    if(!ac || ac.state !== 'running') return;
+    const dest = ensureBgmBus(ac);
+    const t = ac.currentTime + 0.02;
+    const isTet = bgmThemePlaying === 'tet-2027';
+    const isNoel = bgmThemePlaying === 'noel-2026';
+    const track = isNoel ? NOEL_BGM : (isTet ? TET_BGM : DEFAULT_BGM);
+    const totalSteps = track.melody.length;
+    const step = bgmStep % totalSteps;
+
+    const melNote = track.melody[step];
+    if(melNote && BGM_NOTES[melNote]){
+      if(isNoel){
+        playCelestaNote(ac, dest, BGM_NOTES[melNote], t, 0.85, 0.2);
+      } else if(isTet){
+        playDanTranhNote(ac, dest, BGM_NOTES[melNote], t, 0.72, 0.19);
+      } else {
+        playMarimbaNote(ac, dest, BGM_NOTES[melNote], t, 0.55, 0.18);
+      }
+    }
+
+    const bassNote = track.bass[step];
+    if(bassNote && BGM_NOTES[bassNote]){
+      playMarimbaNote(ac, dest, BGM_NOTES[bassNote], t, 0.62, 0.15);
+    }
+
+    const chord = track.chords[step];
+    if(chord){
+      playSoftPad(ac, dest, chord, t, isNoel ? 2.1 : 1.75, isTet ? 0.042 : 0.048);
+    }
+
+    if(isTet){
+      const fl = track.flute[step];
+      if(fl && BGM_NOTES[fl[0]]){
+        playFluteNote(ac, dest, BGM_NOTES[fl[0]], t, fl[1], 0.085);
+      }
+      if(step % 8 === 0) playSoftPerc(ac, dest, t, false);
+      if(step % 16 === 0) playSoftPerc(ac, dest, t, true);
+    } else if(isNoel){
+      if(step % 4 === 2) playSleighBell(ac, dest, t);
+    }
+
+    bgmStep = (bgmStep + 1) % totalSteps;
+  }
+
+  function startBgm(){
+    if(!soundEnabled || document.hidden) return;
+    const ac = getAudioCtx();
+    if(!ac) return;
+    bgmUnlocked = true;
+    const dest = ensureBgmBus(ac);
+    const now = ac.currentTime;
+    dest.gain.cancelScheduledValues(now);
+    dest.gain.setValueAtTime(Math.max(dest.gain.value, 0.0001), now);
+    dest.gain.linearRampToValueAtTime(0.32, now + 0.45);
+
+    const targetTheme = THEMES[currentTheme] ? currentTheme : 'default';
+    if(bgmTimer && bgmThemePlaying === targetTheme) return;
+
+    clearInterval(bgmTimer);
+    bgmThemePlaying = targetTheme;
+    bgmStep = 0;
+    const stepMs = targetTheme === 'noel-2026'
+      ? NOEL_BGM.stepMs
+      : (targetTheme === 'tet-2027' ? TET_BGM.stepMs : DEFAULT_BGM.stepMs);
+    tickBgmStep();
+    bgmTimer = setInterval(tickBgmStep, stepMs);
+  }
+
+  function stopBgm(){
+    clearInterval(bgmTimer);
+    bgmTimer = null;
+    bgmThemePlaying = null;
+    if(bgmMasterGain && audioCtx){
+      const now = audioCtx.currentTime;
+      bgmMasterGain.gain.cancelScheduledValues(now);
+      bgmMasterGain.gain.setValueAtTime(Math.max(bgmMasterGain.gain.value, 0.0001), now);
+      bgmMasterGain.gain.linearRampToValueAtTime(0.0001, now + 0.25);
+    }
+  }
+
+  function syncBgmToTheme(){
+    if(!soundEnabled || !bgmUnlocked) return;
+    const targetTheme = THEMES[currentTheme] ? currentTheme : 'default';
+    if(bgmThemePlaying !== targetTheme){
+      stopBgm();
+      setTimeout(()=>{ if(soundEnabled) startBgm(); }, 180);
+    }
+  }
+
+  // Tự động phát nhạc nền ngay khi người dùng tương tác lần đầu (tuân thủ chính sách autoplay của trình duyệt)
+  function unlockBgmOnFirstGesture(){
+    if(!soundEnabled){
+      bgmUnlocked = true;
+      return;
+    }
+    startBgm();
+  }
+  window.addEventListener('pointerdown', unlockBgmOnFirstGesture, { once: true });
+  window.addEventListener('keydown', unlockBgmOnFirstGesture, { once: true });
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.hidden){
+      stopBgm();
+    } else if(soundEnabled && bgmUnlocked){
+      startBgm();
+    }
   });
 
   // ---- Confetti + mưa món ăn ----
@@ -1592,6 +3191,13 @@
   let confettiAnim = null;
 
   function launchConfetti(primaryColor){
+    const theme = THEMES[currentTheme] || THEMES.default;
+    const emojis = theme.confettiEmojis || ORBIT_FOODS;
+    const confettiColors = currentTheme === 'tet-2027'
+      ? ['#FDE047', '#F59E0B', '#DC2626', '#EF4444', '#FEF08A', '#FB923C']
+      : (currentTheme === 'noel-2026'
+        ? ['#E11D48', '#1E7A46', '#FACC15', '#E0F2FE', '#38BDF8', '#FFFFFF']
+        : palette);
     confettiCanvas.width = window.innerWidth;
     confettiCanvas.height = window.innerHeight;
     const pieces = Array.from({ length: 85 }, (_, idx) => ({
@@ -1604,9 +3210,9 @@
       rot: Math.random() * Math.PI * 2,
       vrot: (Math.random() - 0.5) * 0.18,
       isFood: idx % 6 === 0,
-      emoji: ORBIT_FOODS[idx % ORBIT_FOODS.length],
+      emoji: emojis[idx % emojis.length],
       size: 20 + Math.random() * 10,
-      color: Math.random() < 0.35 && primaryColor ? primaryColor : palette[Math.floor(Math.random() * palette.length)]
+      color: Math.random() < 0.35 && primaryColor ? primaryColor : confettiColors[Math.floor(Math.random() * confettiColors.length)]
     }));
     cancelAnimationFrame(confettiAnim);
     let frames = 0;
@@ -1632,28 +3238,34 @@
         confettiCtx.restore();
       });
       frames++;
-      if(frames < 175) confettiAnim = requestAnimationFrame(step);
-      else confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      if(frames < 175){
+        confettiAnim = requestAnimationFrame(step);
+      } else {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        confettiCanvas.width = 0;
+        confettiCanvas.height = 0;
+      }
     }
     step();
   }
 
   function updateRoomUI(){
-    roomNameText.textContent = currentRoomName;
-    if(currentRoomId === 'default'){
+    if(!currentRoomId){
+      roomNameText.textContent = 'Chọn phòng';
       roomCodeBadge.style.display = 'none';
-    } else {
-      roomCodeBadge.textContent = '#' + currentRoomId.toUpperCase();
-      roomCodeBadge.style.display = 'inline';
+      return;
     }
+    roomNameText.textContent = currentRoomName;
+    roomCodeBadge.textContent = '#' + currentRoomId.toUpperCase();
+    roomCodeBadge.style.display = 'inline';
   }
 
   // ---- API Helper ----
   async function api(path, options={}){
     const headers = Object.assign({
-      'Content-Type': 'application/json',
-      'X-Room-Id': currentRoomId
+      'Content-Type': 'application/json'
     }, options.headers || {});
+    if(currentRoomId) headers['X-Room-Id'] = currentRoomId;
     if(isAdmin()) headers['Authorization'] = 'Bearer ' + adminToken;
     const res = await fetch(path, Object.assign({}, options, { headers }));
     if(res.status === 401 && isAdmin()) clearAdminLocal();
@@ -1698,7 +3310,7 @@
     nameInput.value = myName;
     nameError.style.display = 'none';
     profileCancel.style.display = allowCancel ? 'inline-block' : 'none';
-    document.getElementById('nameSubmit').textContent = allowCancel ? 'Lưu thay đổi' : 'Vào vòng quay';
+    document.getElementById('nameSubmit').textContent = allowCancel ? 'Lưu thay đổi' : (currentRoomId ? 'Vào vòng quay' : 'Tiếp tục chọn phòng');
     draftColor = myColor || palette[Math.floor(Math.random() * palette.length)];
     renderColorPicker();
     profileOverlay.classList.add('show');
@@ -1709,7 +3321,11 @@
     if(myName){
       profileOverlay.classList.remove('show');
       updateWhoBadge();
-      sendHello();
+      if(!currentRoomId){
+        openRoomModal(true);
+      } else {
+        sendHello();
+      }
       return;
     }
     openProfileModal(false);
@@ -1727,6 +3343,12 @@
 
     profileOverlay.classList.remove('show');
     updateWhoBadge();
+
+    if(!currentRoomId){
+      openRoomModal(true);
+      return;
+    }
+
     sendHello();
 
     if(colorChanged){
@@ -1986,17 +3608,21 @@
     }
   }
 
-  // ---- Vẽ vòng quay (màu theo chủ món + trạng thái trống ấm áp) ----
+  // ---- Vẽ vòng quay (màu theo chủ món + trạng thái trống theo giao diện) ----
   function drawWheel(list){
     const w = canvas.width, h = canvas.height;
     const cx = w/2, cy = h/2, r = w/2 - 4;
+    const isTet = currentTheme === 'tet-2027';
+    const isNoel = currentTheme === 'noel-2026';
     ctx.clearRect(0, 0, w, h);
 
     if(!list || list.length === 0){
       const emptySlices = 8;
       const emptySeg = (Math.PI * 2) / emptySlices;
       const emptyIcons = ['🍜','🍕','🍣','🍔','🌮','🥟','🍗','🧋'];
-      const emptyColors = ['#FFF5E2', '#FBE2BE'];
+      const emptyColors = isNoel
+        ? ['#C81E2B', '#1E7A46']
+        : (isTet ? ['#C81E1E', '#FBBF24'] : ['#FFF5E2', '#FBE2BE']);
 
       for(let i = 0; i < emptySlices; i++){
         const a0 = -Math.PI/2 + i * emptySeg;
@@ -2007,38 +3633,69 @@
         ctx.closePath();
         ctx.fillStyle = emptyColors[i % 2];
         ctx.fill();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+
+        if(isTet || isNoel){
+          const grad = ctx.createRadialGradient(cx, cy, r * 0.18, cx, cy, r);
+          grad.addColorStop(0, 'rgba(255,255,255,0.22)');
+          grad.addColorStop(0.7, 'rgba(255,255,255,0)');
+          grad.addColorStop(1, 'rgba(8,16,32,0.24)');
+          ctx.fillStyle = grad;
+          ctx.fill();
+        }
+
+        ctx.lineWidth = (isTet || isNoel) ? 4 : 3;
+        ctx.strokeStyle = isNoel ? '#FACC15' : (isTet ? '#FDE047' : 'rgba(255,255,255,0.9)');
         ctx.stroke();
 
         const mid = a0 + emptySeg / 2;
         const ix = cx + Math.cos(mid) * (r * 0.74);
         const iy = cy + Math.sin(mid) * (r * 0.74);
         ctx.save();
-        ctx.font = '42px serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(emptyIcons[i], ix, iy);
+        if(isNoel && noelIconImgs[i % noelIconImgs.length] && noelIconImgs[i % noelIconImgs.length].complete && noelIconImgs[i % noelIconImgs.length].naturalWidth > 0){
+          const iconImg = noelIconImgs[i % noelIconImgs.length];
+          const iconSize = 68;
+          ctx.translate(ix, iy);
+          ctx.rotate(mid + Math.PI / 2);
+          ctx.drawImage(iconImg, -iconSize/2, -iconSize/2, iconSize, iconSize);
+        } else if(isTet && tetIconImgs[i % tetIconImgs.length] && tetIconImgs[i % tetIconImgs.length].complete && tetIconImgs[i % tetIconImgs.length].naturalWidth > 0){
+          const iconImg = tetIconImgs[i % tetIconImgs.length];
+          const iconSize = 68;
+          ctx.translate(ix, iy);
+          ctx.rotate(mid + Math.PI / 2);
+          ctx.drawImage(iconImg, -iconSize/2, -iconSize/2, iconSize, iconSize);
+        } else {
+          ctx.font = '42px serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const fallback = isNoel
+            ? ['🎁','🧦','☕','🧶','🍪','🎟️','🍬','🦌'][i]
+            : (isTet ? ['🧧','🎁','🥮','🪙','🏮','🎊','🌼','🌸'][i] : emptyIcons[i]);
+          ctx.fillText(fallback, ix, iy);
+        }
         ctx.restore();
       }
 
       ctx.beginPath();
       ctx.arc(cx, cy, r * 0.50, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255, 250, 240, 0.94)';
+      ctx.fillStyle = isNoel
+        ? 'rgba(11, 29, 58, 0.92)'
+        : (isTet ? 'rgba(128, 14, 16, 0.92)' : 'rgba(255, 250, 240, 0.94)');
       ctx.fill();
       ctx.lineWidth = 2.5;
       ctx.setLineDash([7, 6]);
-      ctx.strokeStyle = 'rgba(235, 123, 35, 0.35)';
+      ctx.strokeStyle = isNoel
+        ? 'rgba(250, 204, 21, 0.78)'
+        : (isTet ? 'rgba(253, 224, 71, 0.75)' : 'rgba(235, 123, 35, 0.35)');
       ctx.stroke();
       ctx.setLineDash([]);
 
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = "800 26px 'Baloo 2', cursive, sans-serif";
-      ctx.fillStyle = '#6A3212';
-      ctx.fillText('Thêm món ăn', cx, cy - 122);
+      ctx.fillStyle = (isTet || isNoel) ? '#FEF08A' : '#6A3212';
+      ctx.fillText(isNoel ? 'Thêm món Giáng Sinh' : (isTet ? 'Thêm món đón Xuân' : 'Thêm món ăn'), cx, cy - 122);
       ctx.font = "700 22px 'Baloo 2', cursive, sans-serif";
-      ctx.fillStyle = '#E4572E';
+      ctx.fillStyle = (isTet || isNoel) ? '#F0F9FF' : '#E4572E';
       ctx.fillText('để bắt đầu quay ✨', cx, cy + 124);
       return;
     }
@@ -2063,12 +3720,12 @@
       const grad = ctx.createRadialGradient(cx, cy, r * 0.14, cx, cy, r);
       grad.addColorStop(0, 'rgba(255,255,255,0.22)');
       grad.addColorStop(0.65, 'rgba(255,255,255,0)');
-      grad.addColorStop(1, 'rgba(92,32,6,0.16)');
+      grad.addColorStop(1, 'rgba(92,32,6,0.18)');
       ctx.fillStyle = grad;
       ctx.fill();
 
-      ctx.lineWidth = 3.5;
-      ctx.strokeStyle = 'rgba(255, 244, 214, 0.95)';
+      ctx.lineWidth = (isTet || isNoel) ? 4 : 3.5;
+      ctx.strokeStyle = isNoel ? '#FACC15' : (isTet ? '#FDE047' : 'rgba(255, 244, 214, 0.95)');
       ctx.stroke();
 
       // Tên món (căn giữa từng ô, chữ to rõ)
@@ -2078,7 +3735,7 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#FFFFFF';
-      ctx.shadowColor = 'rgba(78, 28, 6, 0.5)';
+      ctx.shadowColor = isNoel ? 'rgba(4, 12, 28, 0.7)' : (isTet ? 'rgba(72, 4, 8, 0.65)' : 'rgba(78, 28, 6, 0.5)');
       ctx.shadowBlur = 6;
       const fontSize = n > 14 ? 22 : (n > 8 ? 28 : (n > 4 ? 34 : 38));
       ctx.font = `800 ${fontSize}px 'Baloo 2', cursive, sans-serif`;
@@ -2267,22 +3924,57 @@
   }
 
   // ---- Tạo phòng / Chuyển phòng ----
-  function openRoomModal(){
+  function openRoomModal(mandatory, errorMessage){
+    roomModalMandatory = Boolean(mandatory || !currentRoomId);
     newRoomNameInput.value = '';
     newRoomPassInput.value = '';
     joinRoomCodeInput.value = '';
-    roomError.style.display = 'none';
-    document.getElementById('goDefaultRoomBtn').style.display = currentRoomId === 'default' ? 'none' : 'inline-block';
+    if(errorMessage){
+      roomError.textContent = errorMessage;
+      roomError.style.display = 'block';
+    } else {
+      roomError.style.display = 'none';
+    }
+    document.getElementById('roomCancel').style.display = roomModalMandatory ? 'none' : 'inline-block';
     roomOverlay.classList.add('show');
-    setTimeout(()=> newRoomNameInput.focus(), 50);
+    setTimeout(()=> joinRoomCodeInput.focus(), 50);
   }
-  function closeRoomModal(){ roomOverlay.classList.remove('show'); }
+  function closeRoomModal(){
+    if(roomModalMandatory && !currentRoomId) return;
+    roomOverlay.classList.remove('show');
+  }
+
+  function clearRoomToGate(errorMessage){
+    currentRoomId = null;
+    currentRoomName = 'Chưa chọn phòng';
+    adminToken = null;
+    history.replaceState(null, '', '/');
+    if(ws){
+      ws.onclose = null;
+      try{ ws.close(); }catch(e){}
+      ws = null;
+    }
+    clearTimeout(wsReconnectTimer);
+    setConnectionStatus(false);
+    wsText.textContent = 'Chưa vào phòng';
+    latestItems = [];
+    latestHistory = [];
+    lastWheelKey = '';
+    updateRoomUI();
+    render(true);
+    if(myName) openRoomModal(true, errorMessage);
+  }
 
   function switchRoom(newRoomId, newToken, newRoomName){
-    const cleaned = (newRoomId || 'default').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32) || 'default';
+    const cleaned = (newRoomId || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32);
+    if(!cleaned || cleaned === 'default'){
+      clearRoomToGate();
+      return;
+    }
     currentRoomId = cleaned;
-    currentRoomName = newRoomName || (cleaned === 'default' ? 'Phòng chung' : ('Phòng ' + cleaned.toUpperCase()));
-    const nextUrl = cleaned === 'default' ? '/' : ('/?room=' + encodeURIComponent(cleaned));
+    currentRoomName = newRoomName || ('Phòng ' + cleaned.toUpperCase());
+    roomModalMandatory = false;
+    const nextUrl = '/?room=' + encodeURIComponent(cleaned);
     history.pushState(null, '', nextUrl);
 
     if(newToken){
@@ -2304,7 +3996,6 @@
     lastReadChatId = null;
     lastChatTailId = null;
     unreadCount = 0;
-    myColor = '';
     updateTabTitle();
     updateRoomUI();
     render(true);
@@ -2330,9 +4021,10 @@
           password: newRoomPassInput.value.trim()
         })
       });
+      roomModalMandatory = false;
       closeRoomModal();
       switchRoom(data.roomId, data.token, data.roomName);
-      showToast(`🎉 Đã tạo "${data.roomName}" — bạn là Admin phòng này!`);
+      showToast(`🎉 Đã tạo "${data.roomName}" (#${data.roomId.toUpperCase()}) — bạn là Admin phòng này!`);
     }catch(e){
       roomError.textContent = e.message;
       roomError.style.display = 'block';
@@ -2340,25 +4032,38 @@
     btn.disabled = false;
   }
 
-  roomBtn.addEventListener('click', openRoomModal);
+  async function joinExistingRoom(){
+    roomError.style.display = 'none';
+    const raw = joinRoomCodeInput.value.trim().replace(/^#/, '');
+    const code = raw.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32);
+    if(!code || code === 'default'){
+      roomError.textContent = 'Vui lòng nhập mã phòng hợp lệ.';
+      roomError.style.display = 'block';
+      return;
+    }
+    const btn = document.getElementById('joinRoomBtn');
+    btn.disabled = true;
+    try{
+      const data = await api('/api/rooms/' + encodeURIComponent(code));
+      roomModalMandatory = false;
+      closeRoomModal();
+      switchRoom(data.roomId, null, data.roomName);
+      showToast(`🏠 Đã vào "${data.roomName}" (#${data.roomId.toUpperCase()})`);
+    }catch(e){
+      roomError.textContent = e.message;
+      roomError.style.display = 'block';
+    }
+    btn.disabled = false;
+  }
+
+  roomBtn.addEventListener('click', ()=> openRoomModal(false));
   document.getElementById('roomCancel').addEventListener('click', closeRoomModal);
-  roomOverlay.addEventListener('click', (e)=>{ if(e.target === roomOverlay) closeRoomModal(); });
+  roomOverlay.addEventListener('click', (e)=>{ if(e.target === roomOverlay && !roomModalMandatory) closeRoomModal(); });
   document.getElementById('createRoomSubmit').addEventListener('click', createRoom);
   newRoomNameInput.addEventListener('keydown', e => { if(isRealEnter(e)){ e.preventDefault(); createRoom(); } });
   newRoomPassInput.addEventListener('keydown', e => { if(isRealEnter(e)){ e.preventDefault(); createRoom(); } });
-  document.getElementById('joinRoomBtn').addEventListener('click', ()=>{
-    const code = joinRoomCodeInput.value.trim().replace(/^#/, '');
-    if(!code){ roomError.textContent = 'Vui lòng nhập mã phòng.'; roomError.style.display = 'block'; return; }
-    closeRoomModal();
-    switchRoom(code);
-    showToast(`🏠 Đã chuyển sang phòng #${code.toUpperCase()}`);
-  });
-  joinRoomCodeInput.addEventListener('keydown', e => { if(isRealEnter(e)){ e.preventDefault(); document.getElementById('joinRoomBtn').click(); } });
-  document.getElementById('goDefaultRoomBtn').addEventListener('click', ()=>{
-    closeRoomModal();
-    switchRoom('default');
-    showToast('🏠 Đã quay về Phòng chung');
-  });
+  document.getElementById('joinRoomBtn').addEventListener('click', joinExistingRoom);
+  joinRoomCodeInput.addEventListener('keydown', e => { if(isRealEnter(e)){ e.preventDefault(); joinExistingRoom(); } });
 
   copyLinkBtn.addEventListener('click', async ()=>{
     const url = location.href;
@@ -2460,6 +4165,11 @@
   }
 
   function connectWS(){
+    if(!currentRoomId){
+      setConnectionStatus(false);
+      wsText.textContent = 'Chưa vào phòng';
+      return;
+    }
     const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const socket = new WebSocket(`${protocol}//${location.host}/?room=${encodeURIComponent(currentRoomId)}`);
     ws = socket;
@@ -2476,12 +4186,23 @@
       if(ws !== socket) return;
       let data;
       try{ data = JSON.parse(evt.data); }catch(e){ return; }
-      if(data.type === 'state') handleStateMessage(data);
+      if(data.type === 'state'){
+        handleStateMessage(data);
+      } else if(data.type === 'room_not_found'){
+        const missingCode = (data.roomId || currentRoomId || '').toUpperCase();
+        clearRoomToGate(`Không tìm thấy phòng #${missingCode}. Hãy nhập mã phòng khác hoặc tạo phòng mới.`);
+      } else if(data.type === 'no_room'){
+        clearRoomToGate();
+      }
     });
 
     socket.addEventListener('close', ()=>{
       if(ws !== socket) return;
       setConnectionStatus(false);
+      if(!currentRoomId){
+        wsText.textContent = 'Chưa vào phòng';
+        return;
+      }
       clearTimeout(wsReconnectTimer);
       wsReconnectTimer = setTimeout(connectWS, wsReconnectDelay);
       wsReconnectDelay = Math.min(wsReconnectDelay * 1.5, 15000);
@@ -2492,13 +4213,14 @@
 
   (function init(){
     renderSparkleStars();
-    renderRimBulbs();
+    applyTheme(currentTheme, false);
     setBulbMode('idle');
     updateSoundUI();
     updateRoomUI();
     renderSuggestions();
     requireName();
-    connectWS();
+    if(currentRoomId) connectWS();
+    else wsText.textContent = 'Chưa vào phòng';
   })();
 })();
 </script>

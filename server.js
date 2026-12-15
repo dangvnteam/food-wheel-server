@@ -8,7 +8,8 @@ const { Redis } = require('@upstash/redis');
 
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
-const DEFAULT_ROOM_ID = 'default';
+const LEGACY_REDIS_KEY = 'foodwheel:state';
+const MIGRATED_ROOM_ID = (process.env.LEGACY_ROOM_ID || 'phong1').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32) || 'phong1';
 const MAX_HISTORY = 50;
 const MAX_CHAT = 200;
 const SPIN_COOLDOWN_MS = 7800;
@@ -47,20 +48,20 @@ const redis = hasRedisConfig
   : null;
 
 function sanitizeRoomId(raw) {
-  if (typeof raw !== 'string') return DEFAULT_ROOM_ID;
+  if (typeof raw !== 'string') return null;
   const cleaned = raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32);
-  return cleaned || DEFAULT_ROOM_ID;
+  if (!cleaned || cleaned === 'default') return null;
+  return cleaned;
 }
 
 function roomRedisKey(roomId) {
-  // Giữ nguyên key cũ cho phòng mặc định để không mất dữ liệu cũ
-  return roomId === DEFAULT_ROOM_ID ? 'foodwheel:state' : `foodwheel:room:${roomId}`;
+  return `foodwheel:room:${roomId}`;
 }
 
 function defaultState(roomId, roomName, roomAdminPassword) {
   return {
     roomId,
-    roomName: roomName || (roomId === DEFAULT_ROOM_ID ? 'Phòng chung' : `Phòng ${roomId.toUpperCase()}`),
+    roomName: roomName || `Phòng ${roomId.toUpperCase()}`,
     roomAdminPassword: roomAdminPassword || null,
     items: [],
     lastSpin: null,
@@ -69,6 +70,25 @@ function defaultState(roomId, roomName, roomAdminPassword) {
     chat: [],
     joinedIds: [],
     userColors: {}
+  };
+}
+
+function parseRoomState(roomId, parsed) {
+  return {
+    roomId,
+    roomName: typeof parsed.roomName === 'string' && parsed.roomName.trim()
+      ? parsed.roomName.trim()
+      : `Phòng ${roomId.toUpperCase()}`,
+    roomAdminPassword: typeof parsed.roomAdminPassword === 'string' && parsed.roomAdminPassword
+      ? parsed.roomAdminPassword
+      : null,
+    items: Array.isArray(parsed.items) ? parsed.items : [],
+    lastSpin: parsed.lastSpin || null,
+    spinId: typeof parsed.spinId === 'number' ? parsed.spinId : 0,
+    history: Array.isArray(parsed.history) ? parsed.history : [],
+    chat: Array.isArray(parsed.chat) ? parsed.chat : [],
+    joinedIds: Array.isArray(parsed.joinedIds) ? parsed.joinedIds : [],
+    userColors: parsed.userColors && typeof parsed.userColors === 'object' ? parsed.userColors : {}
   };
 }
 
@@ -83,51 +103,100 @@ function withTimeout(promise, ms) {
 const rooms = new Map(); // roomId -> { state, lastSpinAt }
 const roomLoadPromises = new Map();
 
-async function getRoom(rawRoomId) {
+async function getExistingRoom(rawRoomId) {
   const roomId = sanitizeRoomId(rawRoomId);
+  if (!roomId) return null;
   if (rooms.has(roomId)) return rooms.get(roomId);
   if (roomLoadPromises.has(roomId)) return roomLoadPromises.get(roomId);
 
   const loadPromise = (async () => {
-    let state = defaultState(roomId);
+    let state = null;
     if (redis) {
       try {
         const raw = await withTimeout(redis.get(roomRedisKey(roomId)), 4000);
         if (raw) {
           const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-          state = {
-            roomId,
-            roomName: typeof parsed.roomName === 'string' && parsed.roomName.trim()
-              ? parsed.roomName.trim()
-              : defaultState(roomId).roomName,
-            roomAdminPassword: typeof parsed.roomAdminPassword === 'string' && parsed.roomAdminPassword
-              ? parsed.roomAdminPassword
-              : null,
-            items: Array.isArray(parsed.items) ? parsed.items : [],
-            lastSpin: parsed.lastSpin || null,
-            spinId: typeof parsed.spinId === 'number' ? parsed.spinId : 0,
-            history: Array.isArray(parsed.history) ? parsed.history : [],
-            chat: Array.isArray(parsed.chat) ? parsed.chat : [],
-            joinedIds: Array.isArray(parsed.joinedIds) ? parsed.joinedIds : [],
-            userColors: parsed.userColors && typeof parsed.userColors === 'object' ? parsed.userColors : {}
-          };
+          state = parseRoomState(roomId, parsed);
         }
       } catch (e) {
         console.error(`Lỗi đọc phòng ${roomId} từ Redis:`, e.message);
       }
     }
 
+    roomLoadPromises.delete(roomId);
+    if (!state) return null;
+
     const room = { state, lastSpinAt: 0 };
     for (const item of room.state.items) {
       if (item.ownerId) getOrAssignColor(room.state, item.ownerId);
     }
     rooms.set(roomId, room);
-    roomLoadPromises.delete(roomId);
     return room;
   })();
 
   roomLoadPromises.set(roomId, loadPromise);
   return loadPromise;
+}
+
+// Tự động chuyển toàn bộ dữ liệu Phòng chung cũ (foodwheel:state) sang 1 phòng riêng
+async function migrateLegacyDefaultRoom() {
+  if (!redis) {
+    // Chế độ in-memory (local): tạo sẵn phòng #PHONG1 để có thể vào ngay khi test
+    if (!rooms.has(MIGRATED_ROOM_ID)) {
+      rooms.set(MIGRATED_ROOM_ID, {
+        state: defaultState(MIGRATED_ROOM_ID, 'Phòng chính', null),
+        lastSpinAt: 0
+      });
+      console.log(`ℹ️  Chế độ in-memory: đã tạo sẵn phòng #${MIGRATED_ROOM_ID.toUpperCase()} (/?room=${MIGRATED_ROOM_ID})`);
+    }
+    return;
+  }
+  try {
+    const existingTarget = await withTimeout(redis.get(roomRedisKey(MIGRATED_ROOM_ID)), 4000);
+    if (existingTarget) {
+      console.log(`ℹ️  Phòng riêng #${MIGRATED_ROOM_ID.toUpperCase()} đã tồn tại trên Redis.`);
+      return;
+    }
+
+    let legacyRaw = await withTimeout(redis.get(LEGACY_REDIS_KEY), 4000);
+    let fromBackup = false;
+    if (!legacyRaw) {
+      legacyRaw = await withTimeout(redis.get(`${LEGACY_REDIS_KEY}:backup`), 4000);
+      fromBackup = Boolean(legacyRaw);
+    }
+
+    if (!legacyRaw) {
+      // Nếu chưa có dữ liệu cũ nào, vẫn tạo phòng #PHONG1 để sẵn sàng sử dụng
+      const fresh = defaultState(MIGRATED_ROOM_ID, 'Phòng chính', null);
+      await withTimeout(redis.set(roomRedisKey(MIGRATED_ROOM_ID), JSON.stringify(fresh)), 4000);
+      rooms.set(MIGRATED_ROOM_ID, { state: fresh, lastSpinAt: 0 });
+      console.log(`ℹ️  Không có dữ liệu Phòng chung cũ — đã tạo mới phòng #${MIGRATED_ROOM_ID.toUpperCase()} (/?room=${MIGRATED_ROOM_ID})`);
+      return;
+    }
+
+    const parsed = typeof legacyRaw === 'string' ? JSON.parse(legacyRaw) : legacyRaw;
+    const migratedState = parseRoomState(MIGRATED_ROOM_ID, {
+      ...parsed,
+      roomName: (typeof parsed.roomName === 'string' && parsed.roomName.trim() && parsed.roomName.trim() !== 'Phòng chung')
+        ? parsed.roomName.trim()
+        : 'Phòng chính'
+    });
+
+    await withTimeout(redis.set(roomRedisKey(MIGRATED_ROOM_ID), JSON.stringify(migratedState)), 4000);
+    if (!fromBackup) {
+      await withTimeout(redis.set(`${LEGACY_REDIS_KEY}:backup`, typeof legacyRaw === 'string' ? legacyRaw : JSON.stringify(legacyRaw)), 4000);
+      await withTimeout(redis.del(LEGACY_REDIS_KEY), 4000);
+    }
+
+    const room = { state: migratedState, lastSpinAt: 0 };
+    for (const item of room.state.items) {
+      if (item.ownerId) getOrAssignColor(room.state, item.ownerId);
+    }
+    rooms.set(MIGRATED_ROOM_ID, room);
+    console.log(`✅ Đã chuyển toàn bộ dữ liệu Phòng chung cũ sang phòng riêng #${MIGRATED_ROOM_ID.toUpperCase()} (/?room=${MIGRATED_ROOM_ID})`);
+  } catch (e) {
+    console.error('Lỗi khi chuyển dữ liệu Phòng chung cũ:', e.message);
+  }
 }
 
 async function saveRoom(room) {
@@ -230,13 +299,16 @@ function isValidTokenForRoom(token, roomId) {
 }
 
 function extractRoomId(req) {
-  return sanitizeRoomId(req.headers['x-room-id'] || req.query.room || DEFAULT_ROOM_ID);
+  return sanitizeRoomId(req.headers['x-room-id'] || req.query.room || '');
 }
 
 function requireAdmin(req, res, next) {
   const auth = req.headers.authorization || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : null;
   const roomId = extractRoomId(req);
+  if (!roomId) {
+    return res.status(400).json({ error: 'Thiếu mã phòng.' });
+  }
   if (!isValidTokenForRoom(token, roomId)) {
     return res.status(401).json({ error: 'Bạn không có quyền admin của phòng này hoặc phiên đã hết hạn.' });
   }
@@ -255,6 +327,8 @@ tokenCleanupTimer.unref();
 const app = express();
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '16kb' }));
+app.use('/assets', express.static(path.join(__dirname, 'public', 'assets'), { maxAge: '7d', immutable: false }));
+app.use('/bg', express.static(path.join(__dirname, 'public', 'bg'), { maxAge: '7d', immutable: false }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/health', (req, res) => {
@@ -331,18 +405,34 @@ function broadcastState(room) {
 }
 
 wss.on('connection', async (ws, req) => {
-  let rawRoom = DEFAULT_ROOM_ID;
+  let rawRoom = '';
   try {
     const url = new URL(req.url, 'http://localhost');
-    rawRoom = url.searchParams.get('room') || DEFAULT_ROOM_ID;
+    rawRoom = url.searchParams.get('room') || '';
   } catch (e) {}
   const roomId = sanitizeRoomId(rawRoom);
+
+  if (!roomId) {
+    if (ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'no_room' }));
+      ws.close(4000, 'No room specified');
+    }
+    return;
+  }
+
+  const room = await getExistingRoom(roomId);
+  if (!room) {
+    if (ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'room_not_found', roomId }));
+      ws.close(4004, 'Room not found');
+    }
+    return;
+  }
 
   ws.isAlive = true;
   ws.on('pong', () => { ws.isAlive = true; });
   connectedClients.set(ws, { roomId, ownerId: null, name: null });
 
-  const room = await getRoom(roomId);
   if (ws.readyState === WebSocket.OPEN) {
     ws.send(statePayload(room));
   }
@@ -357,7 +447,8 @@ wss.on('connection', async (ws, req) => {
     const preferredColor = typeof msg.color === 'string' ? msg.color.trim() : '';
     if (!ownerId) return;
 
-    const currentRoom = await getRoom(roomId);
+    const currentRoom = await getExistingRoom(roomId);
+    if (!currentRoom) return;
     const prevColor = currentRoom.state.userColors[ownerId];
     const assignedColor = getOrAssignColor(currentRoom.state, ownerId, preferredColor);
     let dirty = prevColor !== assignedColor;
@@ -412,6 +503,15 @@ heartbeatTimer.unref();
 
 // ---- REST API ----
 
+// Kiểm tra phòng có tồn tại hay không trước khi tham gia
+app.get('/api/rooms/:roomId', publicActionLimiter, async (req, res) => {
+  const room = await getExistingRoom(req.params.roomId);
+  if (!room) {
+    return res.status(404).json({ error: 'Không tìm thấy phòng này. Kiểm tra lại mã phòng hoặc tạo phòng mới.' });
+  }
+  res.json({ ok: true, roomId: room.state.roomId, roomName: room.state.roomName });
+});
+
 // Tạo phòng mới (cấp ngay token admin cho người tạo phòng)
 app.post('/api/rooms', createRoomLimiter, async (req, res) => {
   const roomName = typeof req.body?.roomName === 'string' ? req.body.roomName.trim().slice(0, 40) : '';
@@ -422,7 +522,8 @@ app.post('/api/rooms', createRoomLimiter, async (req, res) => {
   for (let attempt = 0; attempt < 10; attempt++) {
     let code = '';
     for (let i = 0; i < 6; i++) code += chars[crypto.randomInt(0, chars.length)];
-    if (!rooms.has(code)) { roomId = code; break; }
+    const existing = await getExistingRoom(code);
+    if (!existing) { roomId = code; break; }
   }
   if (!roomId) roomId = crypto.randomBytes(4).toString('hex');
 
@@ -442,7 +543,8 @@ app.post('/api/admin/login', loginLimiter, async (req, res) => {
     return res.status(401).json({ error: 'Sai mật khẩu admin.' });
   }
   const roomId = extractRoomId(req);
-  const room = await getRoom(roomId);
+  const room = await getExistingRoom(roomId);
+  if (!room) return res.status(404).json({ error: 'Phòng không tồn tại.' });
 
   const matchesGlobal = safeComparePassword(password, ADMIN_PASSWORD);
   const matchesRoom = room.state.roomAdminPassword
@@ -470,7 +572,8 @@ app.post('/api/user/color', publicActionLimiter, async (req, res) => {
   if (!USER_COLORS.includes(color)) return res.status(400).json({ error: 'Màu không hợp lệ.' });
 
   const roomId = extractRoomId(req);
-  const room = await getRoom(roomId);
+  const room = await getExistingRoom(roomId);
+  if (!room) return res.status(404).json({ error: 'Phòng không tồn tại.' });
   room.state.userColors[ownerId] = color;
   for (const info of connectedClients.values()) {
     if (info.roomId === roomId && info.ownerId === ownerId) info.color = color;
@@ -492,7 +595,8 @@ app.post('/api/items', publicActionLimiter, async (req, res) => {
   if (!name) return res.status(400).json({ error: 'Tên món không được để trống.' });
   if (name.length > 60) return res.status(400).json({ error: 'Tên món quá dài.' });
 
-  const room = await getRoom(extractRoomId(req));
+  const room = await getExistingRoom(extractRoomId(req));
+  if (!room) return res.status(404).json({ error: 'Phòng không tồn tại.' });
   if (room.state.items.length >= 200) return res.status(400).json({ error: 'Danh sách đã đầy (tối đa 200 món).' });
 
   const color = getOrAssignColor(room.state, ownerId);
@@ -505,7 +609,8 @@ app.post('/api/items', publicActionLimiter, async (req, res) => {
 // Xoá 1 món
 app.delete('/api/items/:id', async (req, res) => {
   const roomId = extractRoomId(req);
-  const room = await getRoom(roomId);
+  const room = await getExistingRoom(roomId);
+  if (!room) return res.status(404).json({ error: 'Phòng không tồn tại.' });
   const item = room.state.items.find(i => i.id === req.params.id);
   if (!item) return res.status(404).json({ error: 'Không tìm thấy món này.' });
 
@@ -527,7 +632,8 @@ app.delete('/api/items/:id', async (req, res) => {
 
 // Xoá toàn bộ danh sách món (chỉ admin)
 app.post('/api/reset', requireAdmin, async (req, res) => {
-  const room = await getRoom(extractRoomId(req));
+  const room = await getExistingRoom(extractRoomId(req));
+  if (!room) return res.status(404).json({ error: 'Phòng không tồn tại.' });
   room.state.items = [];
   room.state.lastSpin = null;
   await saveRoom(room);
@@ -537,7 +643,8 @@ app.post('/api/reset', requireAdmin, async (req, res) => {
 
 // Quay random (chỉ admin, có cooldown 7.8s khớp animation)
 app.post('/api/spin', requireAdmin, async (req, res) => {
-  const room = await getRoom(extractRoomId(req));
+  const room = await getExistingRoom(extractRoomId(req));
+  if (!room) return res.status(404).json({ error: 'Phòng không tồn tại.' });
   const now = Date.now();
   if (now - room.lastSpinAt < SPIN_COOLDOWN_MS) {
     return res.status(429).json({ error: 'Vòng quay đang quay, vui lòng chờ giây lát.' });
@@ -588,7 +695,8 @@ app.post('/api/chat', publicActionLimiter, async (req, res) => {
   if (!text) return res.status(400).json({ error: 'Tin nhắn không được để trống.' });
   if (text.length > 300) return res.status(400).json({ error: 'Tin nhắn quá dài (tối đa 300 ký tự).' });
 
-  const room = await getRoom(extractRoomId(req));
+  const room = await getExistingRoom(extractRoomId(req));
+  if (!room) return res.status(404).json({ error: 'Phòng không tồn tại.' });
   const color = getOrAssignColor(room.state, ownerId);
   room.state.chat.push({ id: crypto.randomBytes(6).toString('hex'), name, ownerId, color, text, timestamp: Date.now() });
   if (room.state.chat.length > MAX_CHAT) room.state.chat.shift();
@@ -598,7 +706,7 @@ app.post('/api/chat', publicActionLimiter, async (req, res) => {
 });
 
 (async () => {
-  await getRoom(DEFAULT_ROOM_ID);
+  await migrateLegacyDefaultRoom();
   server.listen(PORT, () => {
     console.log(`Food Wheel server (Multi-Room WebSocket + ${redis ? 'Upstash Redis' : 'In-Memory'}) đang chạy tại http://localhost:${PORT}`);
     console.log(`Mật khẩu admin mặc định: ${ADMIN_PASSWORD === 'admin123' ? '"admin123" (MẶC ĐỊNH - hãy đổi qua biến môi trường ADMIN_PASSWORD!)' : '(đã đặt qua biến môi trường)'}`);
