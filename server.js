@@ -170,7 +170,7 @@ async function getExistingRoom(rawRoomId) {
     roomLoadPromises.delete(roomId);
     if (!state) return null;
 
-    const room = { state, lastSpinAt: 0 };
+    const room = { state, lastSpinAt: 0, spinCooldownUntil: 0 };
     if (isRoomExpired(room)) {
       if (redis) {
         withTimeout(redis.del(roomRedisKey(roomId)), 4000).catch(() => {});
@@ -709,19 +709,28 @@ app.post('/api/reset', requireAdmin, async (req, res) => {
   res.json({ ok: true });
 });
 
-// Quay random (chỉ admin, có cooldown 7.8s khớp animation)
+// Quay random (chỉ admin, hỗ trợ lực nhấn giữ & vị trí dừng ngẫu nhiên trong ô trúng)
 app.post('/api/spin', requireAdmin, async (req, res) => {
   const room = await getExistingRoom(extractRoomId(req));
   if (!room) return res.status(404).json({ error: 'Phòng không tồn tại.' });
   const now = Date.now();
-  if (now - room.lastSpinAt < SPIN_COOLDOWN_MS) {
+  const cooldownUntil = room.spinCooldownUntil || (room.lastSpinAt + SPIN_COOLDOWN_MS);
+  if (now < cooldownUntil) {
     return res.status(429).json({ error: 'Vòng quay đang quay, vui lòng chờ giây lát.' });
   }
   if (room.state.items.length < 2) {
     return res.status(400).json({ error: 'Cần ít nhất 2 món để quay.' });
   }
 
+  const rawPower = Number(req.body?.power);
+  const power = Number.isFinite(rawPower) ? Math.max(0, Math.min(1, rawPower)) : 0.25;
+  const spinDurationMs = Math.round(4200 + power * 6800); // 4.2s (nhấn nhẹ) -> 11.0s (giữ đầy lực)
+  const fullSpins = Math.round(5 + power * 10); // 5 -> 15 vòng quay trọn
+  // Dừng ở vị trí ngẫu nhiên trong ô trúng (từ 6% đến 94% độ rộng ô để không bị mập mờ đúng vạch kẻ)
+  const sliceOffset = 0.06 + (crypto.randomInt(0, 8801) / 10000);
+
   room.lastSpinAt = now;
+  room.spinCooldownUntil = now + spinDurationMs + 400;
   const enrichedItems = room.state.items.map(i => enrichItem(room.state, i));
   const winnerIndex = crypto.randomInt(0, enrichedItems.length);
   const winner = enrichedItems[winnerIndex];
@@ -734,6 +743,10 @@ app.post('/api/spin', requireAdmin, async (req, res) => {
     winnerOwnerName: winner.ownerName || null,
     winnerColor: winner.color,
     winnerIndex,
+    sliceOffset,
+    power,
+    spinDurationMs,
+    fullSpins,
     itemsSnapshot: enrichedItems,
     timestamp: now
   };
