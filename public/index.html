@@ -2294,8 +2294,7 @@
     }
   }
 
-  const savedTheme = localStorage.getItem('foodwheel_theme');
-  let currentTheme = (savedTheme && THEMES[savedTheme]) ? savedTheme : 'default';
+  let currentTheme = 'default';
 
   function getRoomIdFromUrl(){
     const raw = new URLSearchParams(location.search).get('room') || '';
@@ -2560,10 +2559,28 @@
         </div>
         <div class="theme-card-desc">${escapeHtml(t.desc)}</div>
       `;
-      card.addEventListener('click', ()=>{
-        applyTheme(t.id, true);
-        themeOverlay.classList.remove('show');
-        showToast(`🎨 Đã chuyển sang giao diện ${t.name}!`);
+      card.addEventListener('click', async ()=>{
+        if(!isAdmin()){
+          showToast('🔒 Chỉ admin mới có thể đổi giao diện phòng!');
+          return;
+        }
+        if(t.id === currentTheme){
+          themeOverlay.classList.remove('show');
+          return;
+        }
+        card.disabled = true;
+        try{
+          await api('/api/theme', {
+            method:'POST',
+            body: JSON.stringify({ theme: t.id })
+          });
+          applyTheme(t.id);
+          themeOverlay.classList.remove('show');
+          showToast(`🎨 Đã đổi giao diện phòng sang ${t.name}!`);
+        }catch(e){
+          showError(e.message);
+        }
+        card.disabled = false;
       });
       themeGrid.appendChild(card);
     });
@@ -2728,11 +2745,10 @@
     noelSnowLayer.appendChild(frag);
   }
 
-  function applyTheme(themeId, save){
+  function applyTheme(themeId){
     const theme = THEMES[themeId] || THEMES.default;
     currentTheme = theme.id;
     document.body.dataset.theme = theme.id;
-    if(save) localStorage.setItem('foodwheel_theme', theme.id);
     ensureThemeAssetsLoaded(theme.id);
     if(wheelFrameImg && wheelFrameImg.getAttribute('src') !== theme.frameSrc) wheelFrameImg.src = theme.frameSrc;
     if(spinBtnImg && spinBtnImg.getAttribute('src') !== theme.spinBtnSrc) spinBtnImg.src = theme.spinBtnSrc;
@@ -2750,6 +2766,10 @@
   }
 
   themeBtn.addEventListener('click', ()=>{
+    if(!isAdmin()){
+      showToast('🔒 Chỉ admin mới có thể đổi giao diện phòng!');
+      return;
+    }
     renderThemeGrid();
     themeOverlay.classList.add('show');
   });
@@ -3804,6 +3824,7 @@
     adminToggle.classList.toggle('active', isAdmin());
     adminToggle.textContent = isAdmin() ? '👑 Admin · Đăng xuất' : '🔑 Đăng nhập Admin';
     resetBtn.style.display = isAdmin() ? 'inline-block' : 'none';
+    if(themeBtn) themeBtn.style.display = isAdmin() ? 'inline-flex' : 'none';
     lockedNote.style.display = isAdmin() ? 'none' : 'flex';
     spinBtn.classList.toggle('non-admin', !isAdmin());
     spinBtn.title = isAdmin()
@@ -3903,56 +3924,35 @@
         ctx.strokeStyle = isNoel ? '#FACC15' : (isTet ? '#FDE047' : 'rgba(255,255,255,0.9)');
         ctx.stroke();
 
-        const mid = a0 + emptySeg / 2;
-        const ix = cx + Math.cos(mid) * (r * 0.74);
-        const iy = cy + Math.sin(mid) * (r * 0.74);
-        ctx.save();
-        if(isNoel && noelIconImgs[i % noelIconImgs.length] && noelIconImgs[i % noelIconImgs.length].complete && noelIconImgs[i % noelIconImgs.length].naturalWidth > 0){
-          const iconImg = noelIconImgs[i % noelIconImgs.length];
-          const iconSize = 68;
-          ctx.translate(ix, iy);
-          ctx.rotate(mid + Math.PI / 2);
-          ctx.drawImage(iconImg, -iconSize/2, -iconSize/2, iconSize, iconSize);
-        } else if(isTet && tetIconImgs[i % tetIconImgs.length] && tetIconImgs[i % tetIconImgs.length].complete && tetIconImgs[i % tetIconImgs.length].naturalWidth > 0){
-          const iconImg = tetIconImgs[i % tetIconImgs.length];
-          const iconSize = 68;
-          ctx.translate(ix, iy);
-          ctx.rotate(mid + Math.PI / 2);
-          ctx.drawImage(iconImg, -iconSize/2, -iconSize/2, iconSize, iconSize);
-        } else {
-          ctx.font = '42px serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          const fallback = isNoel
-            ? ['🎁','🧦','☕','🧶','🍪','🎟️','🍬','🦌'][i]
-            : (isTet ? ['🧧','🎁','🥮','🪙','🏮','🎊','🌼','🌸'][i] : emptyIcons[i]);
-          ctx.fillText(fallback, ix, iy);
+        if(isNoel || isTet){
+          const mid = a0 + emptySeg / 2;
+          const ix = cx + Math.cos(mid) * (r * 0.74);
+          const iy = cy + Math.sin(mid) * (r * 0.74);
+          ctx.save();
+          if(isNoel && noelIconImgs[i % noelIconImgs.length] && noelIconImgs[i % noelIconImgs.length].complete && noelIconImgs[i % noelIconImgs.length].naturalWidth > 0){
+            const iconImg = noelIconImgs[i % noelIconImgs.length];
+            const iconSize = 68;
+            ctx.translate(ix, iy);
+            ctx.rotate(mid + Math.PI / 2);
+            ctx.drawImage(iconImg, -iconSize/2, -iconSize/2, iconSize, iconSize);
+          } else if(isTet && tetIconImgs[i % tetIconImgs.length] && tetIconImgs[i % tetIconImgs.length].complete && tetIconImgs[i % tetIconImgs.length].naturalWidth > 0){
+            const iconImg = tetIconImgs[i % tetIconImgs.length];
+            const iconSize = 68;
+            ctx.translate(ix, iy);
+            ctx.rotate(mid + Math.PI / 2);
+            ctx.drawImage(iconImg, -iconSize/2, -iconSize/2, iconSize, iconSize);
+          } else {
+            ctx.font = '42px serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const fallback = isNoel
+              ? ['🎁','🧦','☕','🧶','🍪','🎟️','🍬','🦌'][i]
+              : ['🧧','🎁','🥮','🪙','🏮','🎊','🌼','🌸'][i];
+            ctx.fillText(fallback, ix, iy);
+          }
+          ctx.restore();
         }
-        ctx.restore();
       }
-
-      ctx.beginPath();
-      ctx.arc(cx, cy, r * 0.50, 0, Math.PI * 2);
-      ctx.fillStyle = isNoel
-        ? 'rgba(11, 29, 58, 0.92)'
-        : (isTet ? 'rgba(128, 14, 16, 0.92)' : 'rgba(255, 250, 240, 0.94)');
-      ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash([7, 6]);
-      ctx.strokeStyle = isNoel
-        ? 'rgba(250, 204, 21, 0.78)'
-        : (isTet ? 'rgba(253, 224, 71, 0.75)' : 'rgba(235, 123, 35, 0.35)');
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = "800 26px 'Baloo 2', cursive, sans-serif";
-      ctx.fillStyle = (isTet || isNoel) ? '#FEF08A' : '#6A3212';
-      ctx.fillText(isNoel ? 'Thêm món Giáng Sinh' : (isTet ? 'Thêm món đón Xuân' : 'Thêm món ăn'), cx, cy - 122);
-      ctx.font = "700 22px 'Baloo 2', cursive, sans-serif";
-      ctx.fillStyle = (isTet || isNoel) ? '#F0F9FF' : '#E4572E';
-      ctx.fillText('để bắt đầu quay ✨', cx, cy + 124);
       return;
     }
 
@@ -4412,6 +4412,7 @@
     latestItems = [];
     latestHistory = [];
     lastWheelKey = '';
+    if(currentTheme !== 'default') applyTheme('default');
     updateRoomUI();
     render(true);
     if(myName) openRoomModal(true, errorMessage);
@@ -4592,6 +4593,9 @@
       currentRoomName = data.roomName;
       updateRoomUI();
     }
+    if(data.theme && THEMES[data.theme] && data.theme !== currentTheme){
+      applyTheme(data.theme);
+    }
     if(Array.isArray(data.palette) && data.palette.length > 0){
       palette = data.palette;
     }
@@ -4688,7 +4692,8 @@
 
   (function init(){
     renderSparkleStars();
-    applyTheme(currentTheme, false);
+    applyTheme(currentTheme);
+    updateAdminUI();
     setBulbMode('idle');
     updateSoundUI();
     updateRoomUI();

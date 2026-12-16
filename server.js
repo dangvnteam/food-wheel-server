@@ -66,12 +66,16 @@ function isProtectedRoom(roomId) {
   return PROTECTED_ROOM_IDS.has(roomId);
 }
 
+const VALID_THEMES = ['default', 'noel-2026', 'tet-2027'];
+const DEFAULT_THEME = 'default';
+
 function defaultState(roomId, roomName, roomAdminPassword) {
   const now = Date.now();
   return {
     roomId,
     roomName: roomName || `Phòng ${roomId.toUpperCase()}`,
     roomAdminPassword: roomAdminPassword || null,
+    theme: DEFAULT_THEME,
     createdAt: now,
     lastActiveAt: now,
     items: [],
@@ -94,6 +98,9 @@ function parseRoomState(roomId, parsed) {
     roomAdminPassword: typeof parsed.roomAdminPassword === 'string' && parsed.roomAdminPassword
       ? parsed.roomAdminPassword
       : null,
+    theme: typeof parsed.theme === 'string' && VALID_THEMES.includes(parsed.theme)
+      ? parsed.theme
+      : DEFAULT_THEME,
     createdAt: typeof parsed.createdAt === 'number' ? parsed.createdAt : now,
     lastActiveAt: typeof parsed.lastActiveAt === 'number' ? parsed.lastActiveAt : now,
     items: Array.isArray(parsed.items) ? parsed.items : [],
@@ -451,6 +458,7 @@ function statePayload(room) {
     type: 'state',
     roomId: s.roomId,
     roomName: s.roomName,
+    theme: VALID_THEMES.includes(s.theme) ? s.theme : DEFAULT_THEME,
     palette: USER_COLORS,
     items: s.items.map(i => enrichItem(s, i)),
     lastSpin: s.lastSpin,
@@ -696,6 +704,20 @@ app.delete('/api/items/:id', async (req, res) => {
   await saveRoom(room);
   broadcastState(room);
   res.json({ ok: true });
+});
+
+// Đổi theme cho cả phòng (chỉ admin)
+app.post('/api/theme', requireAdmin, async (req, res) => {
+  const theme = typeof req.body?.theme === 'string' ? req.body.theme.trim() : '';
+  if (!VALID_THEMES.includes(theme)) {
+    return res.status(400).json({ error: 'Theme không hợp lệ.' });
+  }
+  const room = await getExistingRoom(extractRoomId(req));
+  if (!room) return res.status(404).json({ error: 'Phòng không tồn tại.' });
+  room.state.theme = theme;
+  await saveRoom(room);
+  broadcastState(room);
+  res.json({ ok: true, theme });
 });
 
 // Xoá toàn bộ danh sách món (chỉ admin)
